@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { COLUMNS, C, FILTERS, Row, computeRS, applyClassicSEPA } from './scoring.ts';
 import { approachingPivot, Bar } from './pivot.ts';
 import { newEntries, forwardReturns } from './entries.ts';
+import { warmChunks, WARM_PREFIX } from './warm.ts';
 import { buildPivotAlert, nearItems, SCREENER_TITLES, SCREENER_ORDER, NearPivot } from './alert.ts';
 
 const SB_URL = Deno.env.get('SUPABASE_URL') || '';
@@ -65,6 +66,28 @@ async function fetchBars(symbol: string): Promise<Bar[] | null> {
     const d = await r.json();
     return Array.isArray(d?.bars) ? d.bars : null;
   } catch { return null; }
+}
+
+// Runs after the close, so every row the ohlc function stores here counts as fresh
+// until the next close (oneYearBarsPolicy) and the first scan of the day reads it
+// from the cache instead of Yahoo.
+async function warmYearBars() {
+  const since = new Date(Date.now() - 7 * 86400000).toISOString();
+  const r = await sb(`/rest/v1/market_cache?select=cache_key&cache_key=like.${encodeURIComponent(WARM_PREFIX)}*&refreshed_at=gte.${since}&limit=3000`);
+  if (!r.ok) throw new Error('market_cache list ' + r.status);
+  const chunks = warmChunks((await r.json() as { cache_key: string }[]).map(x => x.cache_key));
+  let warmed = 0;
+  for (const symbols of chunks) {
+    const res = await fetch(`${SB_URL}/functions/v1/ohlc`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ symbols, range: '1y' }),
+      signal: AbortSignal.timeout(60000),
+    }).catch(() => null);
+    if (res?.ok) warmed += symbols.length;
+    await res?.body?.cancel();
+  }
+  console.log(`warmed ${warmed} of ${chunks.flat().length} year-bar series`);
 }
 
 // The email path needs RESEND_API_KEY, which this project has never had set, so
@@ -281,6 +304,8 @@ Deno.serve(async (req: Request) => {
 
     const mail = await sendEmails(scanDate, entries, exits, results, breadth);
     const telegram = await sendTelegramAlert(scanDate, entries, exits).catch(e => ({ sent: 0, reason: String(e) }));
+    // Behind the response: pg_net does not wait for it, and nothing here depends on it.
+    (globalThis as any).EdgeRuntime?.waitUntil?.(warmYearBars().catch(e => console.error('warm failed:', e)));
 
     return new Response(JSON.stringify({ ok: true, scanDate, count: results.length, entries: entries.length, exits: exits.length, breadth, mail, telegram }), {
       headers: { 'Content-Type': 'application/json' },
