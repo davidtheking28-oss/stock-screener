@@ -3,6 +3,7 @@ import { serveCached } from "../_shared/market_cache.ts";
 import { lastSessionEdgeMs, universePolicy } from "../_shared/market_hours.ts";
 
 import { readScanRequest, trimMap } from "./request_policy.ts";
+import { compactScan } from "./compact.ts";
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -28,7 +29,7 @@ async function fetchLive(body: unknown): Promise<unknown> {
     { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(body) },
   );
   if (!res.ok) throw new Error('TradingView ' + res.status);
-  return res.json();
+  return compactScan(await res.json());
 }
 
 function ok(data: unknown, src: string) {
