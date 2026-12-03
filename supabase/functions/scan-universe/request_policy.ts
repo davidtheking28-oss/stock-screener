@@ -32,3 +32,6 @@ export async function readScanRequest(req:Request,maxBytes=16384){
   return normalizeScanRequest(JSON.parse(new TextDecoder().decode(bytes)));
 }
 export function trimMap<T>(map:Map<string,T>,limit:number){while(map.size>limit)map.delete(map.keys().next().value!);}
+// The two bodies a scan needs, in the shape the endpoint accepts. The warm job in
+// daily-scan sends exactly these, so it can never drift from what the client asks for.
+export const WARM_BODIES = [QUERIES.stocks, QUERIES.adrs];

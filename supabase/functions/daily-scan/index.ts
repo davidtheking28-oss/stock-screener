@@ -3,6 +3,7 @@ import { COLUMNS, C, FILTERS, Row, computeRS, applyClassicSEPA } from './scoring
 import { approachingPivot, Bar } from './pivot.ts';
 import { newEntries, forwardReturns } from './entries.ts';
 import { warmChunks, WARM_PREFIX } from './warm.ts';
+import { WARM_BODIES } from '../scan-universe/request_policy.ts';
 import { buildPivotAlert, nearItems, SCREENER_TITLES, SCREENER_ORDER, NearPivot } from './alert.ts';
 
 const SB_URL = Deno.env.get('SUPABASE_URL') || '';
@@ -66,6 +67,24 @@ async function fetchBars(symbol: string): Promise<Bar[] | null> {
     const d = await r.json();
     return Array.isArray(d?.bars) ? d.bars : null;
   } catch { return null; }
+}
+
+// Keeps the full-market scan rows current through the session. The endpoint serves a
+// row up to 20 minutes stale and refreshes it behind the response, but only if
+// someone asks within that window; a visitor after a longer gap waited ~3s for a live
+// TradingView fetch. Out of session the endpoint just answers from cache, so a call
+// then costs nothing, except the first one after an open or close, which is the point.
+async function warmUniverse() {
+  for (const body of WARM_BODIES) {
+    const res = await fetch(`${SB_URL}/functions/v1/scan-universe`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + SB_KEY, apikey: SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30000),
+    }).catch(() => null);
+    console.log('warm universe', res?.status, res?.headers.get('x-cache'));
+    await res?.body?.cancel();
+  }
 }
 
 // Runs after the close, so every row the ohlc function stores here counts as fresh
@@ -240,6 +259,12 @@ Deno.serve(async (req: Request) => {
   const cronSecret = secretRows[0]?.value || '';
   if (!cronSecret || req.headers.get('x-cron-key') !== cronSecret) {
     return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+  }
+
+  const warmOnly = await req.clone().json().then((b: { warm?: string }) => b?.warm === 'universe').catch(() => false);
+  if (warmOnly) {
+    await warmUniverse();
+    return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json' } });
   }
 
   try {
