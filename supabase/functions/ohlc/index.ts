@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { serveCached } from "../_shared/market_cache.ts";
+import { serveCached, dbGetMany, dbPut } from "../_shared/market_cache.ts";
 import { lastSessionEdgeMs, oneYearBarsPolicy } from "../_shared/market_hours.ts";
 
 const CORS = {
@@ -123,7 +123,8 @@ function ok(sym: string, bars: unknown, src: string) {
 // go through the exact same in-instance + persistent caching and freshness
 // policy — a batch call and a concurrent single-symbol call warm each other's
 // cache for free.
-async function getBarsFor(sym: string, range: string): Promise<{ bars: unknown; src: string }> {
+type Prefetched = Map<string, { data: unknown; age: number }> | null;
+async function getBarsFor(sym: string, range: string, pre: Prefetched = null): Promise<{ bars: unknown; src: string }> {
   const ckey = range === '1y' ? '1y:' + sym : sym;
   const policy = oneYearBarsPolicy(Date.now());
   // The 3-month series feeds the cards' charts. Taken before the last session edge
@@ -136,7 +137,7 @@ async function getBarsFor(sym: string, range: string): Promise<{ bars: unknown; 
     range === '1y' ? policy.ttl : DB_TTL,
     range === '1y' ? policy.maxStale : MAX_STALE,
     () => fetchYahoo(sym, range),
-    undefined,
+    pre ? { get: (k: string) => Promise.resolve(pre.get(k) ?? null), put: dbPut } : undefined,
     edge,
   );
   if (src !== 'STALE') {
@@ -162,13 +163,16 @@ async function handleBatch(req: Request): Promise<Response> {
   if (symbols.length > BATCH_MAX) return new Response(JSON.stringify({ error: `at most ${BATCH_MAX} symbols per batch` }), { status: 400, headers: { ...CORS, 'Content-Type': 'application/json' } });
   const range = body.range === '1y' ? '1y' : '3mo';
   const results: { symbol: string; bars?: unknown; error?: string }[] = new Array(symbols.length);
+  // One market_cache read for the whole batch. Reading it per symbol made a fully
+  // cached 60-symbol batch take ~2.3s (2026-12-03); null falls back to per-key reads.
+  const pre = await dbGetMany(symbols.map((s) => 'ohlc:' + (range === '1y' ? '1y:' : '') + mapSymbol(s)));
   let idx = 0;
   async function worker() {
     while (idx < symbols.length) {
       const i = idx++;
       const sym = mapSymbol(symbols[i]);
       try {
-        const { bars, src } = await getBarsFor(sym, range);
+        const { bars, src } = await getBarsFor(sym, range, pre);
         results[i] = { symbol: sym, bars };
         void src;
       } catch (e) {

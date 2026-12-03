@@ -30,6 +30,29 @@ export async function dbGet<T>(key: string): Promise<{ data: T; age: number } | 
   } catch { return null; }
 }
 
+// Many rows in one request. Returns null when the read itself failed, so a caller
+// can fall back to dbGet per key; a key with no row is simply absent from the map.
+export async function dbGetMany<T>(
+  keys: string[],
+  env = sbEnv(),
+  fetchFn: (url: string, init?: RequestInit) => Promise<Response> = fetch,
+): Promise<Map<string, { data: T; age: number }> | null> {
+  if (!env.url || !env.key || !keys.length) return null;
+  try {
+    const list = keys.map((k) => '"' + k.replace(/"/g, '') + '"').join(',');
+    const r = await fetchFn(
+      `${env.url}/rest/v1/market_cache?cache_key=in.(${encodeURIComponent(list)})&select=cache_key,payload,refreshed_at`,
+      { headers: { apikey: env.key, Authorization: 'Bearer ' + env.key } },
+    );
+    if (!r.ok) return null;
+    const rows = await r.json();
+    if (!Array.isArray(rows)) return null;
+    const now = Date.now();
+    return new Map(rows.map((x: { cache_key: string; payload: T; refreshed_at: string }) =>
+      [x.cache_key, { data: x.payload, age: now - new Date(x.refreshed_at).getTime() }]));
+  } catch { return null; }
+}
+
 export async function dbPut(key: string, data: unknown): Promise<void> {
   const { url, key: apiKey } = sbEnv();
   if (!url || !apiKey) return;

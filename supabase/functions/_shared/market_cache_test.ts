@@ -6,7 +6,33 @@
 //
 // Run: deno test supabase/functions/_shared/market_cache_test.ts
 import { assertEquals } from 'https://deno.land/std@0.208.0/assert/mod.ts';
-import { serveCached } from './market_cache.ts';
+import { serveCached, dbGetMany } from './market_cache.ts';
+
+// The bug this guards: the ohlc batch path read market_cache one row per symbol,
+// so a 60-symbol batch that was entirely cached still took ~2.3s (measured
+// 2026-12-03, zero upstream fetches). One read for the whole batch instead.
+Deno.test('dbGetMany: one request for every key, rows mapped back by key', async () => {
+  const urls: string[] = [];
+  const fakeFetch = (url: string) => {
+    urls.push(url);
+    const now = Date.now();
+    return Promise.resolve(new Response(JSON.stringify([
+      { cache_key: 'ohlc:1y:AAPL', payload: [1], refreshed_at: new Date(now - 60_000).toISOString() },
+      { cache_key: 'ohlc:1y:BRK-B', payload: [2], refreshed_at: new Date(now - 120_000).toISOString() },
+    ])));
+  };
+  const m = (await dbGetMany(['ohlc:1y:AAPL', 'ohlc:1y:BRK-B', 'ohlc:1y:NONE'], { url: 'https://x', key: 'k' }, fakeFetch))!;
+  assertEquals(urls.length, 1);
+  assertEquals(decodeURIComponent(urls[0]).includes('cache_key=in.("ohlc:1y:AAPL","ohlc:1y:BRK-B","ohlc:1y:NONE")'), true);
+  assertEquals(m.get('ohlc:1y:AAPL')!.data, [1]);
+  assertEquals(Math.round(m.get('ohlc:1y:BRK-B')!.age / 1000), 120);
+  assertEquals(m.has('ohlc:1y:NONE'), false);
+});
+
+Deno.test('dbGetMany: a failed read returns null so the caller falls back to per-key reads', async () => {
+  const m = await dbGetMany(['a'], { url: 'https://x', key: 'k' }, () => Promise.resolve(new Response('', { status: 500 })));
+  assertEquals(m, null);
+});
 
 const waited: Promise<unknown>[] = [];
 (globalThis as any).EdgeRuntime = { waitUntil: (p: Promise<unknown>) => waited.push(p) };
