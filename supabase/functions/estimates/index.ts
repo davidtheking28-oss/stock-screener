@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { dbGet, dbPut } from "../_shared/market_cache.ts";
 import { type Estimate, fetchEstimates } from "../_shared/estimates.ts";
+import { type Entry, splitEntries } from "./split.ts";
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -13,8 +14,6 @@ const CACHE_KEY = 'est:v1';
 const FRESH_MS = 24 * 60 * 60 * 1000;
 const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_SYMBOLS = 250;
-
-type Entry = Estimate & { ts: number };
 
 const _rate = new Map<string, { count: number; resetAt: number }>();
 const RATE_LIMIT = 20;
@@ -41,17 +40,10 @@ Deno.serve(async (req: Request) => {
   if (symbols.length > MAX_SYMBOLS) return json({ error: `at most ${MAX_SYMBOLS} symbols` }, 400);
 
   const cached = (await dbGet<Record<string, Entry>>(CACHE_KEY))?.data ?? {};
-  const out: Record<string, Estimate> = {};
-  const missing: string[] = [];
-  for (const s of symbols) {
-    const e = cached[s];
-    if (e && now - e.ts < FRESH_MS) out[s] = { y0: e.y0, y1: e.y1 };
-    else missing.push(s);
-  }
+  const { out, stale, missing } = splitEntries(cached, symbols, now, FRESH_MS, KEEP_MS);
 
-  if (missing.length) {
-    const fresh = await fetchEstimates(missing);
-    Object.assign(out, fresh);
+  async function refresh(list: string[]): Promise<Record<string, Estimate>> {
+    const fresh = await fetchEstimates(list);
     if (Object.keys(fresh).length) {
       // Re-read before writing: another request may have stored its own symbols
       // since the read above, and overwriting would drop them.
@@ -61,6 +53,15 @@ Deno.serve(async (req: Request) => {
       for (const [s, e] of Object.entries(fresh)) merged[s] = { ...e, ts: now };
       await dbPut(CACHE_KEY, merged);
     }
+    return fresh;
   }
+
+  const blocking = missing.length ? refresh(missing) : Promise.resolve({} as Record<string, Estimate>);
+  // Runs after the blocking write lands: both read-modify-write the same cache row,
+  // so overlapping them would let one drop the other's symbols.
+  // Optional-chained on purpose: if the runtime lacks it, stale entries simply
+  // stay stale until they age out, rather than every request throwing.
+  if (stale.length) (globalThis as any).EdgeRuntime?.waitUntil?.(blocking.catch(() => {}).then(() => refresh(stale)).catch((e) => console.error('estimates background refresh failed:', e)));
+  Object.assign(out, await blocking);
   return json(out);
 });
