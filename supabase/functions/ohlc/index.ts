@@ -1,3 +1,4 @@
+import { roundBars } from "./round.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { serveCached, dbGetMany, dbPut } from "../_shared/market_cache.ts";
 import { lastSessionEdgeMs, oneYearBarsPolicy } from "../_shared/market_hours.ts";
@@ -173,7 +174,7 @@ async function handleBatch(req: Request): Promise<Response> {
       const sym = mapSymbol(symbols[i]);
       try {
         const { bars, src } = await getBarsFor(sym, range, pre);
-        results[i] = { symbol: sym, bars };
+        results[i] = { symbol: sym, bars: roundBars(bars as { t: number }[]) };
         void src;
       } catch (e) {
         results[i] = { symbol: sym, error: (e as Error).message };
