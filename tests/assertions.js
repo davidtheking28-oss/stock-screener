@@ -1199,7 +1199,7 @@
   // so the scroll/switch-based review tracker could never mark it reviewed —
   // a user who genuinely reviewed all 7 types only got 1/7 counted, because 6
   // of them happened to find nothing that day. IN_JOURNAL is false in this
-  // test harness (the page isn't iframed), so _maybeReportEmptyScreenerReviewed's
+  // test harness (the page isn't iframed), so _maybeReportScanReviewed's
   // own IN_JOURNAL gate can't be exercised behaviourally here — these check
   // the two things that actually can be: the write path it calls into works
   // when reached, and it is wired into both of scan()'s real completion points.
@@ -1210,15 +1210,31 @@
       _reportedScreenerKeys.has('__test_key__') && _reportedScreenerKeys.size === beforeSize + 1);
     _reportedScreenerKeys.delete('__test_key__');
 
-    const esrc = _maybeReportEmptyScreenerReviewed.toString();
-    check('_maybeReportEmptyScreenerReviewed gates on EMPTY results, not truthy results',
-      /results\.length\)\s*return/.test(esrc) && /_recordScreenerReviewed\(activeScreener\)/.test(esrc),
+    const esrc = _maybeReportScanReviewed.toString() + _scanEndAction.toString();
+    check('_maybeReportScanReviewed gates on EMPTY results, not truthy results',
+      /if\(!resultCount\)\s*return 'record'/.test(esrc) && /_recordScreenerReviewed\(activeScreener\)/.test(esrc),
       'must return when results.length is truthy, and record when it is not');
 
     const scsrc = scan.toString();
-    const calls = (scsrc.match(/_maybeReportEmptyScreenerReviewed\(\)/g) || []).length;
-    check('scan() calls _maybeReportEmptyScreenerReviewed at both its true completion points',
+    const calls = (scsrc.match(/_maybeReportScanReviewed\(autoRun\)/g) || []).length;
+    check('scan() calls _maybeReportScanReviewed at both its true completion points',
       calls === 2, 'only successful exact and non-exact completions count; failed validation does not — found ' + calls);
+  }
+
+  // 2026-12-15: a scan with a FEW results fits on screen, nothing scrolls, no scroll
+  // event fires — so it was only counted if the user later switched to another
+  // filter. The last filter open (or the only one) was never counted: the journal
+  // showed 1/9 after a full round of scans.
+  {
+    check('a scan with results asks for the on-screen check instead of waiting for a scroll',
+      _scanEndAction(2, false) === 'check', 'got ' + _scanEndAction(2, false));
+    check('a scan with no results is recorded outright, auto or not',
+      _scanEndAction(0, false) === 'record' && _scanEndAction(0, true) === 'record');
+    check('a scan the page started by itself with results does not count as a review',
+      _scanEndAction(5, true) === 'none', 'opening the app must not mark a filter reviewed');
+    check('only the restore-behind-session path marks a scan automatic',
+      /_autoScan=true;\s*scan\(true\)/.test(loadResultsCache.toString()),
+      'a manual scan button must never set the flag');
   }
 
   // 2026-09-24: "reached the bottom" was measured against the bottom of the

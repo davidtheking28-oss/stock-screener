@@ -1558,6 +1558,9 @@ let activeScreener = _validScreener(_ls('sepa_screener') || 'sepa');
 // reads and writes it — can run during boot, before the rest of the script
 // has executed.
 let _screenerActiveSince = Date.now();
+// Set by the one place that starts a scan without the user asking (results restored
+// from a previous session that is behind the market). scan() reads and clears it.
+let _autoScan = false;
 
 const COL_DEFS = [
   {key:'price',  label:'מחיר',       defaultOn:true},
@@ -3104,7 +3107,7 @@ function loadResultsCache(){
     const {allResults:ar, scr, time, nt} = JSON.parse(raw);
     if(Date.now() - time > 24*60*60*1000){ localStorage.removeItem(RESULTS_CACHE_KEY); return false; }
     if(scr && scr !== activeScreener) return false;
-    if(_resultsBehindSession(time)){ setTimeout(()=>scan(true)); return false; }
+    if(_resultsBehindSession(time)){ setTimeout(()=>{ _autoScan=true; scan(true); }); return false; }
     allResults = ar; _dataGen++;
     if(Array.isArray(nt) && new Date(time).toDateString()===new Date().toDateString()) newToday = new Set(nt);
     applySectorFilter(); sortResults();
@@ -4021,6 +4024,7 @@ async function checkAndSaveHistory(tickers){
 
 async function scan(force=false){
   if(!validateInputs()) return;
+  const autoRun = _autoScan; _autoScan = false;
   const myToken = ++_scanToken;
   if(_scanAbort) _scanAbort.abort();
   const myAbort = _scanAbort = new AbortController();
@@ -4161,12 +4165,12 @@ async function scan(force=false){
         saveResultsCache(); finalize(false);
         checkAndSaveHistory(allResults.map(r=>r.ticker)).then(()=>{ if(myToken===_scanToken){ saveResultsCache(); render(); } });
         toast('נמצאו '+results.length+' מניות');
-        _maybeReportEmptyScreenerReviewed();
+        _maybeReportScanReviewed(autoRun);
       }).catch(()=>{ if(myToken===_scanToken){ finalize(true); $('statBar').textContent='האימות לא הושלם — מוצגים מועמדים בלבד. יש להריץ סריקה נוספת.'; } });
     } else {
       checkAndSaveHistory(allResults.map(r=>r.ticker)).then(()=>{ if(myToken===_scanToken){ saveResultsCache(); render(); } });
       toast('נמצאו '+results.length+' מניות');
-      _maybeReportEmptyScreenerReviewed();
+      _maybeReportScanReviewed(autoRun);
     }
   }catch(e){
     console.error(e);
@@ -5961,9 +5965,25 @@ $('tableView').addEventListener('scroll', () => _maybeReportScreenerReviewed(fal
 // counted, because 6 of them happened to match nothing that day. Finishing a
 // scan IS the review when there is nothing left to display — call this once
 // scan() knows its final (post-validation, where applicable) result count.
-function _maybeReportEmptyScreenerReviewed(){
-  if(!IN_JOURNAL || mode!=='screen' || results.length) return;
-  _recordScreenerReviewed(activeScreener);
+// A scan that finds FEW matches has the opposite problem: the list fits on screen,
+// so there is nothing to scroll, no 'scroll' event ever fires, and the scroll
+// trigger can never count it either. Seen 2026-12-15 (SEPA returned 2 names; the
+// day showed 1/9 after a full round of scans) — it only counted if the user
+// happened to switch to another filter afterwards, so whichever filter was open
+// last was never counted. Decided as a pure function so it is testable:
+//   none   — nothing to report (a scan the page started by itself, see _autoScan)
+//   record — no results: finishing the scan is the review
+//   check  — results on screen: let the normal bottom-of-results test decide
+function _scanEndAction(resultCount, auto){
+  if(!resultCount) return 'record';
+  return auto ? 'none' : 'check';
+}
+function _maybeReportScanReviewed(auto){
+  if(!IN_JOURNAL || mode!=='screen') return;
+  const act=_scanEndAction(results.length, auto);
+  if(act==='record') _recordScreenerReviewed(activeScreener);
+  // After the frame, so the view that finalize() just built has its real height.
+  else if(act==='check') requestAnimationFrame(()=>_maybeReportScreenerReviewed(false));
 }
 </script>
 </body>
