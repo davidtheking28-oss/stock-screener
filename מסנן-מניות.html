@@ -1129,7 +1129,7 @@ body:has(#resultsPanel[style*="display: block"]) #filterPanel:not(.open) .filter
             </div>
             <div class="field f-qulla"><label for="adrMin">ADR%20 מינ&#8217;</label><div class="field-combo"><input type="text" inputmode="none" id="adrMin" value="4" min="0" step="0.5" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-qulla"><label for="move6Min">מהלך 6ח&#8217; מינ&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="move6Min" value="30" min="0" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
-            <div class="field f-qulla"><label for="move3Min">מהלך 3ח&#8217; מינ&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="move3Min" value="30" min="0" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
+            <div class="field f-qulla"><label for="move3Min">מהלך 3ח&#8217; מינ&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="move3Min" value="20" min="0" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-qulla"><label for="emaDistMax">מרחק מ-EMA10/20 מקס&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="emaDistMax" value="3.5" min="0" step="0.5" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-qulla"><label for="weekRangeMax">דשדוש 5 ימים מקס&#8217; (&#177;%)</label><div class="field-combo"><input type="text" inputmode="none" id="weekRangeMax" value="7" min="0" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-qulla"><label for="volSharesMin">נפח מניות מינ&#8217; (M/יום)</label><div class="field-combo"><input type="text" inputmode="none" id="volSharesMin" value="0.5" min="0" step="0.1" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
@@ -1538,7 +1538,7 @@ const SCREENER_DEFAULTS = {
   vcp:      {rsMin:70,fromHigh:25,fromLow:30,priceMin:10,mcMin:0.3,liqMin:10,earnDays:5,vcpContractions:3,vcpDepthMax:12,pivotBelow:10},
   cleanbase: {rsMin:70,fromHigh:25,fromLow:30,priceMin:10,mcMin:0.3,liqMin:10,earnDays:5,vcpContractions:3,vcpDepthMax:12,pivotBelow:10},
   stage2:   {priceMin:10,mcMin:0.3,liqMin:10,earnDays:0,s2BaseWeeks:7,s2DepthMax:35,s2VolMin:1.4,s2Within:10,s2Above:5,s2Below:5},
-  qulla:    {priceMin:5,mcMin:0,liqMin:0,earnDays:0,adrMin:4,move6Min:30,move3Min:30,emaDistMax:3.5,weekRangeMax:7,volSharesMin:0.5},
+  qulla:    {priceMin:5,mcMin:0,liqMin:0,earnDays:0,adrMin:4,move6Min:30,move3Min:20,emaDistMax:3.5,weekRangeMax:7,volSharesMin:0.5},
   finviz:   {priceMin:3,mcMin:0.3,liqMin:0.1,earnDays:0,perfYMin:30,finvizVolMin:0.1,smaTrend50:1,smaTrend200:1,finvizFromHigh:25},
   winners:  {priceMin:0,mcMin:0,liqMin:0,earnDays:0,winPerfY:100,winFromHigh:10,winBetaMin:1,winVolMin:0.1,winRelVolMax:1},
   growth:   {priceMin:0,mcMin:2,liqMin:0,earnDays:0,epsQoqMin:25,revQoqMin:25,epsYrMin:0,epsNextMin:20,gmMin:50},
@@ -2792,16 +2792,17 @@ async function _tagAlsoIn(rows, universe, rsMap, signal){
 }
 const _high50=bars=>Math.max(...bars.slice(-50).map(b=>b.h));
 const _winnersNearHigh=(close, high50, pct)=>close>=high50*(1-pct/100);
-async function validateExact(list, scr, onProgress, signal, strictLegs=false){
+async function validateExact(list, scr, onProgress, signal, asSource=false){
   signal?.throwIfAborted();
   if((scr!=='sepa'&&scr!=='power'&&scr!=='qulla'&&scr!=='vcp'&&scr!=='cleanbase'&&scr!=='winners'&&scr!=='stage2')||!HAS_SUPABASE||!list.length) return list;
   const winFromHigh=num('winFromHigh');
   const runMin=num('runMin')||100, total=list.length; let done=0, idx=0;
   const adrMin=num('adrMin')||4, emaDistMax=num('emaDistMax')||3.5, weekMax=num('weekRangeMax')||7;
-  const move3Min=num('move3Min')||0, move6Min=num('move6Min')||0;
+  // As a cleanbase source Qullamaggie keeps its former 30%, so that list is unchanged.
+  const move3Min=asSource ? 30 : num('move3Min')||0, move6Min=num('move6Min')||0;
   const reqVcp=chk('requireVCP'), reqRsLine=chk('requireRSLine');
   const vcpOpts={minC:num('vcpContractions')||3, maxDepth:num('vcpDepthMax')||12,
-                 maxBelow:num('pivotBelow')||10, reqDryUp:chk('vcpDryUp'), strictLegs};
+                 maxBelow:num('pivotBelow')||10, reqDryUp:chk('vcpDryUp'), strictLegs:asSource};
   const s2Opts={baseWeeks:num('s2BaseWeeks'), depthMax:num('s2DepthMax'), volMin:num('s2VolMin'), within:num('s2Within'), above:num('s2Above'), below:num('s2Below')};
   const consolBars=(num('consolWeeks')||2)*5;
   // Warm the cache in a handful of batched requests before the per-ticker
@@ -5945,7 +5946,7 @@ function drawBreadthSpark(rows){
 // the "only migrate the old default" guards forever, silently clobbering a
 // deliberate value that happened to match a past default (e.g. epsMin=25 on
 // purpose, not left over).
-const FILTERS_VERSION = 7;
+const FILTERS_VERSION = 8;
 function saveFilterPrefs(){
   try {
     localStorage.setItem('sepa_filters', JSON.stringify({
@@ -5997,6 +5998,10 @@ function loadFilterPrefs(){
     // sales growth 25% year over year). An untouched old default moves; a
     // deliberately chosen value stays.
     if((p.v||0)<7){ if(p.epsQoqMin===15) p.epsQoqMin=25; p.v=7; }
+    // v8: 3M back to 20. A stock that ran and then based for weeks is under 30%
+    // over 3 months by the time it breaks out. Replayed 2026-12-16 over 100
+    // sessions: breakouts listed in advance 28 -> 43 of 146, return vs SPY flat.
+    if((p.v||0)<8){ if(p.move3Min===30) p.move3Min=20; p.v=8; }
     try{ localStorage.setItem('sepa_filters', JSON.stringify(p)); }catch(e){}
     const set=(id,v)=>{ if(v!=null) setFieldValue($(id),v); };
     set('rsMin',p.rsMin); set('fromHigh',p.fromHigh); set('fromLow',p.fromLow);

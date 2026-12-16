@@ -80,6 +80,10 @@ a live 5,545-name scan used to measure each change before it shipped.
 - **Qullamaggie's thresholds were `move3Min:10` / `move6Min:20`** — he screens
   the market's *biggest gainers*, not anything that moved. Now 20/30 (v5
   migration, only-migrate-the-old-default). Live: 147 → 107.
+  v6 raised 3M to 30 with ADR 4; v8 (2026-12-16) put 3M back to 20: a stock that
+  ran and then based is under 30% by the breakout. Replay, 100 sessions: 28 → 43
+  of 146 breakouts listed in advance, return vs SPY flat. 3M *or* 6M was rejected
+  (list doubles, -0.8%). Cleanbase keeps 30 for this source (`asSource`).
 - **`requireVCP` is off by default and that is deliberate.** `_vcp` was fully
   implemented but purely decorative, so the screener found Trend Template +
   fundamentals, never an actual base. Gating on it live takes 11 → 5. It is a

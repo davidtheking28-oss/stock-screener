@@ -488,7 +488,7 @@
     validateExact = realExact;
     check('cleanbase pool: its VCP source keeps the full shrinking order, the VCP screener does not',
       strictSeen.length === CLEANBASE_SOURCES.length && strictSeen.every(x => x === true)
-      && /strictLegs=false\)/.test(realExact.toString()) && /reqDryUp:chk\('vcpDryUp'\), strictLegs\}/.test(realExact.toString()),
+      && /asSource=false\)/.test(realExact.toString()) && /reqDryUp:chk\('vcpDryUp'\), strictLegs:asSource\}/.test(realExact.toString()),
       'got ' + JSON.stringify(strictSeen));
     const growa = pool.find(r => r.ticker === 'GROWA');
     check('cleanbase pool: a stock passing another screener on its own criteria is a candidate, tagged with it',
@@ -882,7 +882,7 @@
     setScreener('qulla', true);
     const m = { move3Min: num('move3Min'), move6Min: num('move6Min'), adrMin: num('adrMin') };
     check('Qullamaggie defaults require a real prior move',
-      m.move3Min === 30 && m.move6Min === 30 && m.adrMin === 4, 'got ' + JSON.stringify(m));
+      m.move3Min === 20 && m.move6Min === 30 && m.adrMin === 4, 'got ' + JSON.stringify(m));
   }
 
   // Criterion #3 (SMA200 rising). validateExact runs the real slope check via
@@ -1273,22 +1273,37 @@
   // 2026-09-25: Qullamaggie wants ADR ≥ ~4-5% and a prior move of 30%+ within
   // 1-3 months. At ADR 3 / 3M 20 the live scan returned 49 names (PSX, VEEV,
   // ANET — slow large caps); ADR 4 / 3M 30 returned 21, all real momentum names.
+  // 2026-12-16: 3M back to 20 with ADR kept at 4 — 30 dropped names that had run
+  // and then based (replay: 28 -> 43 of 146 breakouts listed in advance).
   {
-    check('qulla defaults: ADR ≥ 4 and a 30% 3-month move',
-      SCREENER_DEFAULTS.qulla.adrMin === 4 && SCREENER_DEFAULTS.qulla.move3Min === 30,
+    check('qulla defaults: ADR ≥ 4 and a 20% 3-month move',
+      SCREENER_DEFAULTS.qulla.adrMin === 4 && SCREENER_DEFAULTS.qulla.move3Min === 20,
       'got adrMin ' + SCREENER_DEFAULTS.qulla.adrMin + ', move3Min ' + SCREENER_DEFAULTS.qulla.move3Min);
     const saved = localStorage.getItem('sepa_filters');
     try {
       localStorage.setItem('sepa_filters', JSON.stringify({ v: 5, adrMin: 3, move3Min: 20 }));
       loadFilterPrefs();
-      check('v6 migration moves a saved old qulla default to the new one',
-        num('adrMin') === 4 && num('move3Min') === 30,
+      check('a saved old qulla default moves to the current one',
+        num('adrMin') === 4 && num('move3Min') === 20,
         'got adrMin ' + num('adrMin') + ', move3Min ' + num('move3Min'));
       localStorage.setItem('sepa_filters', JSON.stringify({ v: 5, adrMin: 3.5, move3Min: 25 }));
       loadFilterPrefs();
       check('v6 migration leaves a deliberately chosen qulla value alone',
         num('adrMin') === 3.5 && num('move3Min') === 25,
         'got adrMin ' + num('adrMin') + ', move3Min ' + num('move3Min'));
+      localStorage.setItem('sepa_filters', JSON.stringify({ v: 7, move3Min: 30 }));
+      loadFilterPrefs();
+      check('v8 migration moves a saved 30% 3-month default to 20', num('move3Min') === 20, 'got ' + num('move3Min'));
+      localStorage.setItem('sepa_filters', JSON.stringify({ v: 7, move3Min: 50 }));
+      loadFilterPrefs();
+      check('v8 migration leaves a chosen 3-month value alone', num('move3Min') === 50, 'got ' + num('move3Min'));
+      localStorage.setItem('sepa_filters', JSON.stringify({ v: FILTERS_VERSION, move3Min: 30 }));
+      loadFilterPrefs();
+      check('a 30% chosen after v8 is kept', num('move3Min') === 30, 'got ' + num('move3Min'));
+      check('the 20% 3-month preset is the one labelled default',
+        FIELD_PRESETS.move3Min.find(x => /ברירת מחדל/.test(x[1]))?.[0] === SCREENER_DEFAULTS.qulla.move3Min);
+      check('cleanbase still judges its Qullamaggie source at 30% over 3 months',
+        /move3Min=asSource \? 30 :/.test(validateExact.toString()) && /validateExact\([^;]*signal, true\)/.test(_cleanbaseUniverse.toString()));
     } finally {
       if (saved == null) localStorage.removeItem('sepa_filters'); else localStorage.setItem('sepa_filters', saved);
     }
