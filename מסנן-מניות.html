@@ -1140,9 +1140,9 @@ body:has(#resultsPanel[style*="display: block"]) #filterPanel:not(.open) .filter
             <div class="field f-finviz"><label for="finvizFromHigh">מהשיא (%) מקס&#8217;</label><div class="field-combo"><input type="text" inputmode="none" id="finvizFromHigh" value="25" min="0" max="100" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-winners"><label for="winPerfY">ביצוע שנתי מינ&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="winPerfY" value="100" min="0" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-winners"><label for="winFromHigh">מתחת לשיא 50 יום מקס&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="winFromHigh" value="10" min="0" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
-            <div class="field f-winners"><label for="winBetaMin">בטא מינ&#8217;</label><div class="field-combo"><input type="text" inputmode="none" id="winBetaMin" value="1" min="0" step="0.1" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
+            <div class="field f-winners"><label for="winBetaMin">בטא מינ&#8217;</label><div class="field-combo"><input type="text" inputmode="none" id="winBetaMin" value="0" min="0" step="0.1" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-winners"><label for="winVolMin">נפח מניות מינ&#8217; (M/יום)</label><div class="field-combo"><input type="text" inputmode="none" id="winVolMin" value="0.1" min="0" step="0.05" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
-            <div class="field f-winners"><label for="winRelVolMax">נפח יחסי מקס&#8217;</label><div class="field-combo"><input type="text" inputmode="none" id="winRelVolMax" value="1" min="0" step="0.05" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
+            <div class="field f-winners"><label for="winRelVolMax">נפח יחסי מקס&#8217;</label><div class="field-combo"><input type="text" inputmode="none" id="winRelVolMax" value="1.5" min="0" step="0.05" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-stage2"><label for="s2BaseWeeks">אורך הבסיס מינ&#8217; (שבועות)</label><div class="field-combo"><input type="text" inputmode="none" id="s2BaseWeeks" value="7" min="3" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-stage2"><label for="s2DepthMax">עומק הבסיס מקס&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="s2DepthMax" value="35" min="5" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-stage2"><label for="s2VolMin">מחזור בפריצה מינ&#8217; (מול ממוצע 50)</label><div class="field-combo"><input type="text" inputmode="none" id="s2VolMin" value="1.4" min="1" step="0.1" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
@@ -1528,7 +1528,7 @@ const SCREENERS = {
   stage2:   {name:'מעבר לשלב 2',          sub:'ממוצע 150 יום מפסיק לרדת · בסיס של 7 שבועות ומעלה · פריצה במחזור גבוה או ממש לפניה', fund:false, presets:false},
   qulla:    {name:'Qullamaggie',          sub:'Breakout — מהלך גדול + דשדוש צמוד ל-EMA', fund:false, presets:false},
   finviz:   {name:'מומנטום שנתי',         sub:'שנה +30% · מעל SMA50/200 · קרוב לשיא', fund:false, presets:false},
-  winners:  {name:'מנצחי השנה',            sub:'שנה +100% · ליד שיא 50 יום · בטא>1 · נפח שקט', fund:false, presets:false},
+  winners:  {name:'מנצחי השנה',            sub:'שנה +100% · ליד שיא 50 יום · בלי נפח חריג', fund:false, presets:false},
   growth:   {name:'מסנן פונדמנטלי',      sub:'צמיחת רווח ומכירות + רווח גולמי', fund:false, presets:false},
   commodities: {name:'סחורות',           sub:'רשימת סחורות קבועה',       fund:false, presets:false},
 };
@@ -1540,7 +1540,7 @@ const SCREENER_DEFAULTS = {
   stage2:   {priceMin:10,mcMin:0.3,liqMin:10,earnDays:0,s2BaseWeeks:7,s2DepthMax:35,s2VolMin:1.4,s2Within:10,s2Above:5,s2Below:5},
   qulla:    {priceMin:5,mcMin:0,liqMin:0,earnDays:0,adrMin:4,move6Min:30,move3Min:20,emaDistMax:3.5,weekRangeMax:7,volSharesMin:0.5},
   finviz:   {priceMin:3,mcMin:0.3,liqMin:0.1,earnDays:0,perfYMin:30,finvizVolMin:0.1,smaTrend50:1,smaTrend200:1,finvizFromHigh:25},
-  winners:  {priceMin:0,mcMin:0,liqMin:0,earnDays:0,winPerfY:100,winFromHigh:10,winBetaMin:1,winVolMin:0.1,winRelVolMax:1},
+  winners:  {priceMin:0,mcMin:0,liqMin:0,earnDays:0,winPerfY:100,winFromHigh:10,winBetaMin:0,winVolMin:0.1,winRelVolMax:1.5},
   growth:   {priceMin:0,mcMin:2,liqMin:0,earnDays:0,epsQoqMin:25,revQoqMin:25,epsYrMin:0,epsNextMin:20,gmMin:50},
   commodities: {priceMin:0,mcMin:0,liqMin:0,earnDays:0},
 };
@@ -3753,9 +3753,9 @@ const FIELD_PRESETS = {
   finvizFromHigh: [[5,'5% — צמוד לשיא'],[8,'8%'],[10,'10%'],[12,'12%'],[15,'15%'],[20,'20%'],[25,'25% — קלאסי'],[35,'35%'],[50,'50%'],[75,'75%']],
   winPerfY:     [[30,'30%'],[50,'50%'],[75,'75%'],[100,'100% — ברירת מחדל'],[150,'150%'],[200,'200%'],[300,'300%']],
   winFromHigh:  [[3,'3% — צמוד מאוד'],[5,'5%'],[8,'8%'],[10,'10% — ברירת מחדל'],[15,'15%'],[20,'20%']],
-  winBetaMin:   [[0,'כבוי'],[0.5,'0.5'],[1,'1 — ברירת מחדל'],[1.5,'1.5'],[2,'2']],
+  winBetaMin:   [[0,'כבוי — ברירת מחדל'],[0.5,'0.5'],[1,'1'],[1.5,'1.5'],[2,'2']],
   winVolMin:    [[0.1,'100K+ — ברירת מחדל'],[0.25,'250K+'],[0.5,'500K+'],[1,'1M+'],[2,'2M+']],
-  winRelVolMax: [[0.5,'0.5 — שקט מאוד'],[0.75,'0.75'],[1,'1 — ברירת מחדל'],[1.5,'1.5'],[2,'2']],
+  winRelVolMax: [[0.5,'0.5 — שקט מאוד'],[0.75,'0.75'],[1,'1'],[1.5,'1.5 — ברירת מחדל'],[2,'2']],
   smaTrend50:  [[1,'מעל — קלאסי'],[0,'מתחת']],
   smaTrend200: [[1,'מעל — קלאסי'],[0,'מתחת']],
 };
@@ -5962,7 +5962,7 @@ function drawBreadthSpark(rows){
 // the "only migrate the old default" guards forever, silently clobbering a
 // deliberate value that happened to match a past default (e.g. epsMin=25 on
 // purpose, not left over).
-const FILTERS_VERSION = 8;
+const FILTERS_VERSION = 9;
 function saveFilterPrefs(){
   try {
     localStorage.setItem('sepa_filters', JSON.stringify({
@@ -6018,6 +6018,9 @@ function loadFilterPrefs(){
     // over 3 months by the time it breaks out. Replayed 2026-12-16 over 100
     // sessions: breakouts listed in advance 28 -> 43 of 146, return vs SPY flat.
     if((p.v||0)<8){ if(p.move3Min===30) p.move3Min=20; p.v=8; }
+    // v9: winners drops the beta gate and allows 1.5x volume. Replayed 2026-12-16
+    // over 130 sessions: breakouts listed the day before 57 -> 183 of 274.
+    if((p.v||0)<9){ if(p.winBetaMin===1) p.winBetaMin=0; if(p.winRelVolMax===1) p.winRelVolMax=1.5; p.v=9; }
     try{ localStorage.setItem('sepa_filters', JSON.stringify(p)); }catch(e){}
     const set=(id,v)=>{ if(v!=null) setFieldValue($(id),v); };
     set('rsMin',p.rsMin); set('fromHigh',p.fromHigh); set('fromLow',p.fromLow);

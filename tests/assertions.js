@@ -201,9 +201,14 @@
       mkStock('W:THIN', { ...base, name: 'THIN', average_volume_10d_calc: 5e4, average_volume_90d_calc: 5e4 }),
       mkStock('W:NOBETA', { ...base, name: 'NOBETA', beta_5_year: null }),
     ];
+    uni.push(mkStock('W:BUSY', { ...base, name: 'BUSY', volume: 1.4e6 }));
     const rs = {}; uni.forEach(u => { rs[u.s] = 80; });
+    const byDefault = tickers(applyFilters(uni, rs));
+    check('winners defaults: low or missing beta and volume up to 1.5x stay listed', eqSet(byDefault, ['PASS', 'LOWBETA', 'NOBETA', 'BUSY']), 'got ' + JSON.stringify(byDefault));
+    setFieldValue($('winBetaMin'), 1); setFieldValue($('winRelVolMax'), 1);
     const out = tickers(applyFilters(uni, rs));
-    check('applyFilters winners: only the stock passing all five gates survives', eqSet(out, ['PASS']), 'got ' + JSON.stringify(out));
+    check('applyFilters winners: with beta 1 and volume 1 chosen, only the stock passing all five gates survives', eqSet(out, ['PASS']), 'got ' + JSON.stringify(out));
+    setScreener('winners', true);
     const bars = (hi, n=60) => Array.from({ length: n }, (_, i) => ({ t: i, o: 100, h: i === 5 ? hi : 101, l: 99, c: 100, v: 1 }));
     const gappy = Array.from({ length: 60 }, (_, i) => ({ t: i, o: 1, h: 1, l: 1, c: i < 20 ? 100 : i < 40 ? 140 : 192, v: 1 }));
     const flip = Array.from({ length: 60 }, (_, i) => ({ t: i, o: 1, h: 1, l: 1, c: i % 2 ? 50 : 100, v: 1 }));
@@ -1325,6 +1330,13 @@
       localStorage.setItem('sepa_filters', JSON.stringify({ v: FILTERS_VERSION, move3Min: 30 }));
       loadFilterPrefs();
       check('a 30% chosen after v8 is kept', num('move3Min') === 30, 'got ' + num('move3Min'));
+      localStorage.setItem('sepa_filters', JSON.stringify({ v: 8, winBetaMin: 1, winRelVolMax: 1 }));
+      loadFilterPrefs();
+      check('v9 migration moves saved winners defaults to no beta gate and 1.5x volume', num('winBetaMin') === 0 && num('winRelVolMax') === 1.5, 'got ' + num('winBetaMin') + ', ' + num('winRelVolMax'));
+      localStorage.setItem('sepa_filters', JSON.stringify({ v: 8, winBetaMin: 1.5, winRelVolMax: 0.5 }));
+      loadFilterPrefs();
+      check('v9 migration leaves chosen winners values alone', num('winBetaMin') === 1.5 && num('winRelVolMax') === 0.5);
+      check('winners presets label the real defaults', ['winBetaMin', 'winRelVolMax'].every(k => FIELD_PRESETS[k].find(x => /ברירת מחדל/.test(x[1]))?.[0] === SCREENER_DEFAULTS.winners[k]));
       check('the 20% 3-month preset is the one labelled default',
         FIELD_PRESETS.move3Min.find(x => /ברירת מחדל/.test(x[1]))?.[0] === SCREENER_DEFAULTS.qulla.move3Min);
       check('cleanbase still judges its Qullamaggie source at 30% over 3 months',

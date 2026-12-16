@@ -222,3 +222,11 @@ One guard in `_qullaExactOK` (`n>=127` / `n>=64`) is documentation, not logic:
 a negative array index yields `undefined`, so the comparison is `NaN < x` which
 is already false. Mutation testing correctly reports it as uncoverable — that
 is expected, not a gap to chase.
+
+## Winners: beta gate off, volume up to 1.5x (2026-12-16)
+
+Approved change away from the Finviz original. Replayed over 130 sessions, 274
+breakouts in names up 100%+ on the year: listed the day before 57 -> 183, list
+about 2.3x longer, 20-session return vs SPY -6.6% -> -4.1% (no proven edge).
+The volume gate reads one session, so at 1x a name left the list on the day it
+broke out. The fields still accept the old 1 / 1.
