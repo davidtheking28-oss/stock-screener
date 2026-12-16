@@ -3436,7 +3436,11 @@ function _calcScoreRaw(r, scr='sepa'){
   const perfYS = Math.min(clamp(r.perfY??0,0,300)/300,1)*10;
   return Math.round(clamp(rsS+epsS+revS+hiS+perfYS,0,100));
 }
-function scoreColor(s)   { return s>=80?'var(--green)':s>=60?'var(--yellow)':'var(--text3)'; }
+function scoreCuts(rows){
+  const v=rows.map(r=>r.score).filter(Number.isFinite).sort((a,b)=>b-a);
+  return v.length<5 ? {hi:80,mid:60} : {hi:v[Math.ceil(v.length*0.2)-1], mid:v[Math.ceil(v.length*0.5)-1]};
+}
+function scoreColor(s,c) { return s>=c.hi?'var(--green)':s>=c.mid?'var(--yellow)':'var(--text3)'; }
 // % of the sector's own stocks currently passing the Trend Template (see
 // scan()'s sectorAgg loop) — a genuine trend-strength signal, not the
 // active-filter pass-rate renderSectorStrength's chips show. Empty string
@@ -5071,7 +5075,7 @@ function renderTable(rows){
     +'<th style="width:30px"></th>'
     +th('מניה','ticker')
     +(colVis.price ? th('מחיר','close','מחיר סגירה אחרון') : '')
-    +(colVis.score ? th(scHeadLbl,'score',scHeadTip) : '')
+    +(colVis.score ? th(scHeadLbl,'score',scHeadTip+(mode==='watch'?'':' · צבע לפי הדירוג במסנן: ירוק = 20% העליונים, צהוב = 30% הבאים')) : '')
     +(colVis.rs    ? th('RS','rs','דירוג יחסי 1–99') : '')
     +(showPivot    ? th('Pivot','pivot','נקודת הפריצה של הבסיס והמרחק ממנה — ירוק: באזור הכניסה, אדום: מתוח מעבר לה') : '')
     +(colVis.adr   ? th('ADR%','adr','תנודתיות יומית ממוצעת — בסיס לגודל פוזיציה וסטופ') : '')
@@ -5090,6 +5094,7 @@ function renderTable(rows){
     +(colVis.firstSeen? th('הופיע לראשונה','firstSeen','התאריך שבו המניה הופיעה לראשונה בתוצאות הסינון הזה') : '')
     +'</tr>';
 
+  const cuts=scoreCuts(mode==='watch'?[]:allResults);
   const bodyRows=rows.map(r=>{
     const wl=watchlist.has(r.ticker), sc=r.score;
 
@@ -5188,8 +5193,8 @@ function renderTable(rows){
       scTip='ציון SEPA: '+(sc??'—')+'/100\nRS: '+rsS+'/35\nEPS: '+epsS+'/25\nהכנסות: '+revS+'/15\nקרבה לשיא: '+hiS+'/15\nביצוע שנתי: '+perfYS+'/10';
     }
     const scEl='<div class="score-cell" title="'+scTip+'">'
-      +'<span class="score-val" style="color:'+scoreColor(sc)+'">'+(sc??'—')+'</span>'
-      +'<span class="score-track"><span class="score-fill" style="width:'+clamp(sc,0,100)+'%;background:'+scoreColor(sc)+'"></span></span>'
+      +'<span class="score-val" style="color:'+scoreColor(sc,cuts)+'">'+(sc??'—')+'</span>'
+      +'<span class="score-track"><span class="score-fill" style="width:'+clamp(sc,0,100)+'%;background:'+scoreColor(sc,cuts)+'"></span></span>'
       +'</div>';
 
     const rsCol=r.rs>=80?'var(--text)':r.rs>=60?'var(--text2)':'var(--text3)';

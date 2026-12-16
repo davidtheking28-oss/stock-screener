@@ -1514,6 +1514,20 @@
     check('colour: a negative figure still reads red', [...$('tableView').querySelectorAll('.neg')].some(e => getComputedStyle(e).color === probe('var(--red)')));
     renderGallery();
     check('colour: gallery figures and badges are not green', greenIn($('galleryView')).length === 0, JSON.stringify(greenIn($('galleryView'))));
+    {
+      const keepAll = allResults, colours = () => [...$('tableView').querySelectorAll('.score-val')].map(e => getComputedStyle(e).color);
+      const yellow = probe('var(--yellow)'), grey = probe('var(--text3)'), keepCol = colVis.score, keepKey = sortKey, keepDir = sortDir;
+      colVis.score = true; sortKey = 'score'; sortDir = -1;
+      const ten = [53, 50, 48, 45, 40, 35, 30, 25, 20, 14].map((score, i) => ({ ...common, ticker: 'T' + i, sym: 'X:T' + i, scoreKind: 'cleanbase', score }));
+      setScreener('cleanbase', true); _dataGen++; allResults = ten; results = [...ten]; renderTable();
+      check('score colour: the top fifth of the screener is green, the next 30% yellow, the rest grey',
+        JSON.stringify(colours()) === JSON.stringify([green, green, yellow, yellow, yellow, grey, grey, grey, grey, grey]), JSON.stringify(colours()));
+      _dataGen++; results = ten.slice(5); renderTable();
+      check('score colour: filtering the list does not recolour the rows left', colours().length === 5 && colours().every(c => c === grey), JSON.stringify(colours()));
+      _dataGen++; allResults = ten.slice(0, 4); results = [...allResults]; renderTable();
+      check('score colour: under five results the fixed 80/60 scale applies', colours().length === 4 && colours().every(c => c === grey), JSON.stringify(colours()));
+      allResults = keepAll; colVis.score = keepCol; sortKey = keepKey; sortDir = keepDir;
+    }
     results = keep; mode = keepMode;
     check('header: saved results on open collapse the criteria panel', [...document.scripts].some(x => /if\(loadResultsCache\(\)\)\{ \$\('filterPanel'\)\.classList\.remove\('open'\)/.test(x.textContent)));
     check('header: the sector strip and the performance panel share one row', $('sectorStrength').parentElement === $('perfPanel').parentElement
