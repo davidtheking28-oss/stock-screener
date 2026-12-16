@@ -69,6 +69,11 @@ Deno.test('SEPA gate: a row passing every criterion is included', () => {
   assertEquals(out[0].sym, 'A');
 });
 
+Deno.test('SEPA gate: a name pinned under a buyout price is excluded, a calm one is kept', () => {
+  const out = applyClassicSEPA([row('DEAL', { ADR: 0.36 }), row('CALM', { ADR: 1.1 })], { DEAL: 80, CALM: 80 });
+  assertEquals(out.map((r) => r.sym), ['CALM']);
+});
+
 Deno.test('SEPA gate: RS below rsMin is excluded', () => {
   const out = applyClassicSEPA([row('A')], { A: FILTERS.rsMin - 1 });
   assertEquals(out.length, 0);

@@ -668,7 +668,7 @@ tbody tr:last-child td { border-bottom: none; }
 .score-cell { display: inline-flex; flex-direction: column; gap: 4px; min-width: 34px; }
 .score-val { font: 700 var(--t-md) var(--mono-data); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.3px; }
 .score-track { height: 3px; border-radius: 2px; background: var(--fill2); overflow: hidden; }
-.score-fill { height: 100%; border-radius: 2px; }
+.score-fill { display: block; height: 100%; border-radius: 2px; }
 
 /* mini bars */
 .mini-bar-wrap { display: flex; align-items: center; gap: 10px; }
@@ -1593,7 +1593,7 @@ const COL_DEFS = [
 // Renaming the key makes every old cache miss once and force a real
 // recompute, instead of asking users to clear localStorage by hand again.
 const UNIVERSE_CACHE_KEY = 'sepa_universe_v3';
-const RESULTS_CACHE_KEY  = 'sepa_scan_results_v3';
+const RESULTS_CACHE_KEY  = 'sepa_scan_results_v4';
 const SCROLL_KEY = 'sepa_scroll_v1';
 
 // Restoring the right results is not enough on its own — landing back at the top
@@ -2693,7 +2693,7 @@ async function _cleanbaseUniverse(universe, rsMap, signal){
   for(const r of applyFilters(universe, rsMap, {forceTickers:new Set(rawBy.keys())}).filter(keep)){
     if(byT.has(r.ticker)) continue;
     const d=rawBy.get(r.ticker);
-    if(d[C.SMA50]==null || d[C.SMA200]==null) continue;
+    if(d[C.SMA50]==null || d[C.SMA200]==null || _pinnedDeal(d[C.ADR], r.close)) continue;
     if(!(r.close>d[C.SMA50] && r.close>d[C.SMA200] && d[C.SMA50]>d[C.SMA200])) continue;
     r.via=['range']; byT.set(r.ticker, r);
   }
@@ -4311,6 +4311,11 @@ function computeRS(universe){
 /* ════════════════════════════════════
    FILTER
 ════════════════════════════════════ */
+// A stock with a signed cash buyout trades pinned under the offer price, which
+// reads as a perfect tight base (SLN ranked first in two screeners, 2026-12-16).
+// Measured on the live universe: every name under 1% ADR was a deal or a shell,
+// while the calmest ordinary companies (UL, NGG, CHT) sit at 1.05% and up.
+const _pinnedDeal=(adr, close)=>adr!=null && close>0 && adr/close<0.01;
 function applyFilters(universe, rsMap, opts={}){
   const scr = opts.skipFund ? 'sepa' : (_asScreener ?? activeScreener);
   // skipFund builds the Trend Template reference set for the מעקב tab. It zeroed
@@ -4373,6 +4378,7 @@ function applyFilters(universe, rsMap, opts={}){
     // True average daily range as a percentage. Falls back to the single-day
     // range only when TradingView has no ADR for the symbol.
     const adrRaw=d[C.ADR];
+    if(!forced && !opts.skipFund && scr!=='commodities' && _pinnedDeal(adrRaw, close)) continue;
     const adrPct=(adrRaw!=null && close>0) ? adrRaw/close*100 : volD;
     const vr=(vol!=null&&avgVol)?vol/avgVol:null;
     const beta=d[C.beta_5_year], hi1m=d[C['High.1M']];

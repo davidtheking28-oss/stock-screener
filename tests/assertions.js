@@ -1452,6 +1452,34 @@
     sectorStrengthMap = prevMap; activeScreener = prevScr;
   }
 
+  // ── buyout targets pinned under the offer price ──
+  {
+    const base = { close: 100, SMA50: 95, SMA150: 90, SMA200: 85, price_52_week_high: 101, price_52_week_low: 40,
+      market_cap_basic: 5e9, average_volume_10d_calc: 2e6, average_volume_30d_calc: 2e6, average_volume_90d_calc: 2e6, volume: 1e6,
+      'Perf.Y': 150, 'Perf.3M': 60, 'Perf.6M': 90, 'High.1M': 101, beta_5_year: 1.5, earnings_release_next_date: 0,
+      sector: 'Technology Services', description: 'x', exchange: 'NASDAQ', 'Volatility.D': 2, 'Volatility.M': 5,
+      earnings_per_share_diluted_yoy_growth_fq: 60, total_revenue_yoy_growth_fq: 60, gross_margin: 60,
+      earnings_per_share_diluted_fy: 2, earnings_per_share_forecast_next_fy: 3 };
+    const uni = [mkStock('P:DEAL', { ...base, name: 'DEAL', ADR: 0.36 }), mkStock('P:CALM', { ...base, name: 'CALM', ADR: 1.1 })];
+    const rs = { 'P:DEAL': 95, 'P:CALM': 95 };
+    for (const k of ['power', 'vcp', 'finviz', 'winners', 'growth']) {
+      setScreener(k, true);
+      const out = tickers(applyFilters(uni, rs));
+      check('buyout target: dropped from ' + k + ', a calm stock stays', eqSet(out, ['CALM']), 'got ' + JSON.stringify(out));
+    }
+    const forced = tickers(applyFilters(uni, rs, { skipFund: true, forceTickers: new Set(['DEAL']) }));
+    check('buyout target: still listed when it is on the watchlist', forced.includes('DEAL'));
+    check('buyout target: the cleanbase range pool applies the same cut', /_pinnedDeal\(d\[C\.ADR\], r\.close\)/.test(_cleanbaseUniverse.toString()));
+  }
+  {
+    const host = document.createElement('div');
+    host.innerHTML = '<div class="score-cell"><span class="score-track"><span class="score-fill" style="width:50%"></span></span></div>';
+    document.body.appendChild(host);
+    const w = host.querySelector('.score-fill').getBoundingClientRect().width, t = host.querySelector('.score-track').getBoundingClientRect().width;
+    check('score bar: the fill is drawn at the score width', t > 0 && Math.abs(w - t / 2) < 1, 'fill ' + w + ' of ' + t);
+    host.remove();
+  }
+
   setScreener('sepa', true); // restore
   return R;
 })()

@@ -12,7 +12,7 @@ export const COLUMNS = [
   "average_volume_10d_calc","Perf.3M","Perf.6M",
   "earnings_per_share_diluted_qoq_growth_fq","total_revenue_qoq_growth_fq",
   "earnings_per_share_diluted_ttm","earnings_per_share_forecast_next_fy",
-  "earnings_release_next_date",
+  "earnings_release_next_date","ADR",
 ];
 export const C: Record<string, number> = Object.fromEntries(COLUMNS.map((c, i) => [c, i]));
 
@@ -23,7 +23,7 @@ export const C: Record<string, number> = Object.fromEntries(COLUMNS.map((c, i) =
 // app could legitimately disagree about the same day.
 export const FILTERS = {
   rsMin: 70, fromHigh: 0.25, fromLow: 0.30, priceMin: 10, mcMin: 2e9, liqMin: 20e6,
-  epsMin: 50, revMin: 20, roeMin: 17, epsFwdMin: 25, earnDays: 5,
+  epsMin: 50, revMin: 20, roeMin: 17, epsFwdMin: 25, earnDays: 5, adrPctMin: 1,
 };
 
 export type Row = { s: string; d: (number | string | null)[] };
@@ -71,6 +71,9 @@ export function applyClassicSEPA(universe: Row[], rsMap: Record<string, number>)
     if (close < FILTERS.priceMin || mc < FILTERS.mcMin) continue;
     const avgVol = d[C.average_volume_10d_calc] as number | null;
     if (avgVol == null || close * avgVol < FILTERS.liqMin) continue;
+    // Pinned under a signed buyout price: mirrors the client's _pinnedDeal.
+    const adr = d[C.ADR] as number | null;
+    if (adr != null && adr / close * 100 < FILTERS.adrPctMin) continue;
     const rs = rsMap[r.s] ?? 0;
     // The client drops a name whose earnings land inside the next earnDays;
     // this job had no such gate, so the nightly list kept recommending stocks
