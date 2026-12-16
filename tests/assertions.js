@@ -67,6 +67,31 @@
     check('_powerPlayOK: after the close, the same spike counts and breaks the pause',
       _powerPlayOK(ppWithToday, 100, 10, utcPP('2026-09-22T21:00:00')) === false);
   }
+  // 2026-12-16: the run and the base have their own windows, and a marginal new high
+  // does not restart the base. cleanbase's source keeps the former measure.
+  {
+    const ramp = Array.from({ length: 38 }, (_, i) => 50 + 60 * (i / 37));
+    const longBase = mk([].concat(Array(60).fill(50), ramp, Array.from({ length: 28 }, (_, i) => 104 - (i % 4))));
+    check('_powerPlayOK: an 8-week run followed by a 5-6 week base is not cut off',
+      _powerPlayOK(longBase, 100) === true && _powerPlayOK(longBase, 100, 10, undefined, true) === false);
+    const nudge = mk([].concat(Array(40).fill(50), Array.from({ length: 25 }, (_, i) => 50 + 60 * (i / 24)), Array.from({ length: 15 }, (_, i) => 108 - (i % 4)), [110.5, 110]));
+    check('_powerPlayOK: a marginal new high does not restart the base',
+      _powerPlayOK(nudge, 100) === true && _powerPlayOK(nudge, 100, 10, undefined, true) === false);
+    const higher = mk([].concat(Array(40).fill(50), Array.from({ length: 25 }, (_, i) => 50 + 60 * (i / 24)), Array(15).fill(108), [118, 119]));
+    check('_powerPlayOK: a clear new high is still a run in progress, not a base', _powerPlayOK(higher, 100) === false);
+    const oldLow = mk([].concat(Array(40).fill(50), Array(45).fill(80), Array.from({ length: 10 }, (_, i) => 80 + 3 * i), Array(15).fill(106)));
+    check('_powerPlayOK: a doubling that took longer than 8 weeks is not a Power Play', _powerPlayOK(oldLow, 100) === false);
+    const g = mk(good);
+    check('Power: a nearly frozen stock (buyout) is rejected, a moving one passes',
+      _powerExactFail({ adrPct: 1.3 }, g, 100, 10, false) === true && _powerExactFail({ adrPct: 2.1 }, g, 100, 10, false) === false);
+    check('Power: an unknown daily range is not a fail', _powerExactFail({ adrPct: null }, g, 100, 10, false) === false);
+    check('Power as a cleanbase source keeps the former measure and no range floor',
+      _powerExactFail({ adrPct: 1.3 }, g, 100, 10, true) === false && _powerExactFail({ adrPct: 5 }, longBase, 100, 10, true) === true
+      && /_powerExactFail\(r, bars, runMin, consolBars, asSource\)/.test(validateExact.toString()));
+    check('Power with no bars falls back to the performance columns',
+      _powerExactFail({ adrPct: 5, perf3: 120, volD: 2, volM: 4 }, [], 100, 10, false) === false
+      && _powerExactFail({ adrPct: 5, perf3: 60, volD: 2, volM: 4 }, [], 100, 10, false) === true);
+  }
   {
     setScreener('power', true);
     check('Power Play default consolidation is 2 weeks', num('consolWeeks') === 2, 'got ' + num('consolWeeks'));

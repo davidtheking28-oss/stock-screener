@@ -2291,13 +2291,24 @@ function _rsLine(bars, benchBars, lookback=60){
   if(!(max>0)) return null;
   return {atHigh: cur>=max*0.999, pctFromHigh:(cur/max-1)*100};
 }
-function _powerPlayOK(bars, runPct, minConsolBars=10, now=Date.now()){
+// The run (up to 40 bars, about 8 weeks) and the base after it are measured in
+// separate windows: the high is looked for in the last 41 bars, the low it ran from
+// in the 40 bars before the base. One shared 55-bar window cut off the start of an
+// 8-week run once its base passed 3 weeks. The base starts on the first bar within
+// 5% of the high, so a marginal new high does not restart the clock. Replayed
+// 2026-12-16 over 110 sessions, ~2,400 names: 4.0 -> 6.1 names a day, days with an
+// empty list 5 -> 0. oldWindow is the former measure, kept for cleanbase's source.
+function _powerPlayOK(bars, runPct, minConsolBars=10, now=Date.now(), oldWindow=false){
   if(!bars || bars.length<45) return null;
-  const w=_completedBars(bars, now).slice(-55), need=1+runPct/100;
-  let best=null;   // strongest ≤40-bar (≈8wk) 100%+ run culminating at bar j
-  for(let j=0;j<w.length;j++){
-    let minL=Infinity; for(let i=Math.max(0,j-40);i<j;i++){ if(w[i].l<minL) minL=w[i].l; }
-    if(minL>0 && w[j].h/minL>=need && (!best || w[j].h>best.high)) best={iHigh:j, high:w[j].h};
+  const w=_completedBars(bars, now).slice(oldWindow ? -55 : -81), need=1+runPct/100;
+  const lowBefore=j=>{ let m=Infinity; for(let i=Math.max(0,j-40);i<j;i++) if(w[i].l<m) m=w[i].l; return m; };
+  let best=null;
+  if(oldWindow){
+    for(let j=0;j<w.length;j++) if(w[j].h/lowBefore(j)>=need && (!best || w[j].h>best.high)) best={iHigh:j, high:w[j].h};
+  } else {
+    const recent=w.slice(-41), high=Math.max(...recent.map(b=>b.h));
+    const iHigh=w.length-recent.length+recent.findIndex(b=>b.h>=high*0.95);
+    if(high/lowBefore(iHigh)>=need) best={iHigh, high};
   }
   if(!best) return false;
   // Minervini's Power Play is the run *plus* a consolidation after it. Depth
@@ -2306,7 +2317,6 @@ function _powerPlayOK(bars, runPct, minConsolBars=10, now=Date.now()){
   // live, 24 of the 25 names that passed on depth had 0-8 bars since their high.
   // His own text says 3-4 weeks, which today leaves exactly one result — hence
   // the threshold is a filter field (default 2 weeks) rather than hardcoded.
-  // The run is capped at 40 bars above, so both legs fit the 55-bar sample.
   if(w.length-1-best.iHigh<minConsolBars) return false;
   let postLow=best.high; for(let i=best.iHigh;i<w.length;i++){ if(w[i].l<postLow) postLow=w[i].l; }
   if((best.high-postLow)/best.high*100>25) return false;   // tight consolidation ≤25%
@@ -2321,6 +2331,23 @@ function _powerPlayOK(bars, runPct, minConsolBars=10, now=Date.now()){
   const runVol=volOf(runStart,best.iHigh), consolVol=volOf(best.iHigh,w.length-1);
   if(runVol!=null && consolVol!=null && runVol>0 && consolVol>runVol) return false;
   return true;
+}
+// Under 2% average daily range a "run plus quiet base" is a signed buyout: the jump
+// is the offer and the base is the pinned price. Over 110 sessions the only names
+// this removes were SGRY (cash deal), SLN, BRZE and ULBI, all nearly frozen.
+const POWER_ADR_MIN=2;
+function _powerExactFail(r, bars, runMin, consolBars, asSource){
+  if(!asSource && r.adrPct!=null && r.adrPct<POWER_ADR_MIN) return true;
+  // _fetchBars1y returns [] (truthy, not null) when the upstream OHLC
+  // response has no bars, and deliberately doesn't cache that empty
+  // result — so an empty array must be treated the same as a missing
+  // one here, or it silently "passes" _powerPlayOK's length<45 guard
+  // (which returns null, meaning unvalidated) instead of running the
+  // documented no-bars fallback below.
+  if(bars && bars.length) return _powerPlayOK(bars,runMin,consolBars,undefined,asSource)===false;
+  const runOld=(r.perf3!=null&&r.perf3>=runMin)||(r.perf6!=null&&r.perf6>=runMin);
+  const tight=r.volD!=null&&r.volM!=null&&r.volD<r.volM;
+  return !(runOld&&tight);
 }
 // Exact Qullamaggie checks from daily bars: ADR%20, distance to EMA10/20, 5-day change.
 // Returns false only on a definite fail; null (keep) when there isn't enough history.
@@ -2853,18 +2880,7 @@ async function validateExact(list, scr, onProgress, signal, asSource=false){
         } else if(scr==='qulla'){
           if(_qullaExactOK(bars, adrMin, emaDistMax, weekMax, move3Min, move6Min)===false) r._exactFail=true;
         } else {
-          // _fetchBars1y returns [] (truthy, not null) when the upstream OHLC
-          // response has no bars, and deliberately doesn't cache that empty
-          // result — so an empty array must be treated the same as a missing
-          // one here, or it silently "passes" _powerPlayOK's length<45 guard
-          // (which returns null, meaning unvalidated) instead of running the
-          // documented no-bars fallback below.
-          if(bars && bars.length){ if(_powerPlayOK(bars,runMin,consolBars)===false) r._exactFail=true; }
-          else {
-            const runOld=(r.perf3!=null&&r.perf3>=runMin)||(r.perf6!=null&&r.perf6>=runMin);
-            const tight=r.volD!=null&&r.volM!=null&&r.volD<r.volM;
-            if(!(runOld&&tight)) r._exactFail=true;
-          }
+          if(_powerExactFail(r, bars, runMin, consolBars, asSource)) r._exactFail=true;
         }
         if(!r._exactFail){
           const enough=bars?.length && (scr==='sepa' ? _ma200Rising(bars)!==null : scr==='power' ? bars.length>=45 : scr==='qulla' ? bars.length>=Math.max(25,move6Min>0?127:0,move3Min>0?64:0) : scr==='winners' ? bars.length>=50 : true);

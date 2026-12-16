@@ -71,6 +71,10 @@ a live 5,545-name scan used to measure each change before it shipped.
   had 0-8 bars since their run high**. Minervini's literal 3-4 weeks leaves
   exactly 1 result, so the threshold is the `consolWeeks` field (default 2
   weeks = 10 bars, "3 שבועות — מינרוויני" in the dropdown). Live after: 5.
+  Since 2026-12-16 the run and the base have separate windows (one 55-bar window
+  cut 8-week runs short) and the base starts at the first bar within 5% of the
+  high. Run 100% / depth 25% / 2 weeks did not change. `POWER_ADR_MIN` (2%) drops
+  buyouts. Cleanbase's source keeps the former measure (`oldWindow`/`asSource`).
 - **The `growth` branch of `calcScore` was the one the ranking fix never
   reached.** Scoring on `epsQoq`/`revQoq` alone put BATRA (RS 62, year +23%,
   EPS YoY **-140%**) first and MU (RS 98, +726%, +1372%) third. QoQ still holds
