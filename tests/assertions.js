@@ -1528,6 +1528,14 @@
       check('score colour: under five results the fixed 80/60 scale applies', colours().length === 4 && colours().every(c => c === grey), JSON.stringify(colours()));
       allResults = keepAll; colVis.score = keepCol; sortKey = keepKey; sortDir = keepDir;
     }
+    for (const k of ['sepa', 'power', 'vcp', 'cleanbase', 'qulla', 'finviz', 'winners', 'growth', 'commodities']) {
+      setScreener(k, true);
+      _dataGen++; results = [{ ...common, scoreKind: k, score: 60 }]; renderTable();
+      const head = [...$('tableView').querySelectorAll('th, th [title]')].map(e => e.title).find(x => x && x.includes('0–100')) || '';
+      const nums = (str, re) => [...str.matchAll(re)].map(m => +m[1]).sort((x, y) => x - y).join();
+      const weights = nums(head, /\((\d+)%\)/g), maxes = nums($('tableView').querySelector('.score-cell').title, /\n[^\n]*\/(\d+)/g);
+      check('score header: ' + k + ' describes its own formula', k === 'cleanbase' ? head.includes('בסיס נקי') && !weights : !!weights && weights === maxes, head);
+    }
     results = keep; mode = keepMode;
     check('header: saved results on open collapse the criteria panel', [...document.scripts].some(x => /if\(loadResultsCache\(\)\)\{ \$\('filterPanel'\)\.classList\.remove\('open'\)/.test(x.textContent)));
     check('header: the sector strip and the performance panel share one row', $('sectorStrength').parentElement === $('perfPanel').parentElement
