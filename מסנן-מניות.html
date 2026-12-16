@@ -948,6 +948,7 @@ tbody tr:last-child td { border-bottom: none; }
 }
 @media (hover: hover) and (pointer: fine) { .ss-chip:hover { border-color: rgba(79,131,255,0.4); } }
 .ss-chip.on { border-color: var(--accent2); color: var(--text); }
+.ss-chip.strong:hover { border-color: rgba(46,204,113,0.45); }
 .ss-bar { position: absolute; right: 0; top: 0; bottom: 0; z-index: 0; border-radius: 7px 0 0 7px; transition: width .25s ease; }
 .ss-name, .ss-num { position: relative; z-index: 1; }
 .ss-num { font: 700 11.5px var(--mono-data); }
@@ -3635,8 +3636,8 @@ function sectorRankTier(sector){
   // ratio missed 1.5x by a hair. Even thirds read as "in order" the way a
   // strict cutoff didn't.
   const idx = rank <= Math.ceil(total/3) ? 0 : rank <= Math.ceil(total*2/3) ? 1 : 2;
-  const c = idx===0?'var(--text)':idx===1?'var(--text2)':'var(--text3)';
-  const bg = idx===0?'var(--fill3)':idx===1?'var(--fill2)':'var(--fill)';
+  const c = idx===0?'var(--green)':idx===1?'var(--yellow)':'var(--text3)';
+  const bg = idx===0?'rgba(46,204,113,0.13)':idx===1?'rgba(245,185,74,0.13)':'rgba(117,137,168,0.10)';
   return {pct, rank, total, c, bg};
 }
 
@@ -4756,7 +4757,7 @@ function renderSectorStrength(){
     +ranked.map(({s,tier,n})=>{
       const barW=Math.round(tier.pct/maxPct*100);
       const on=active===s;
-      return '<button class="ss-chip'+(on?' on':'')+'" onclick="selectSector(\''+(on?'':esc(s))+'\')" title="מקום '+tier.rank+' מתוך '+tier.total+' סקטורים — '+tier.pct+'% מהמניות ב'+esc(s)+' עומדות ב-Trend Template · '+n+' תוצאות עוברות את הסינון הנוכחי">'
+      return '<button class="ss-chip'+(on?' on':'')+(tier.rank<=Math.ceil(tier.total/3)?' strong':'')+'" onclick="selectSector(\''+(on?'':esc(s))+'\')" title="מקום '+tier.rank+' מתוך '+tier.total+' סקטורים — '+tier.pct+'% מהמניות ב'+esc(s)+' עומדות ב-Trend Template · '+n+' תוצאות עוברות את הסינון הנוכחי">'
         +'<span class="ss-bar" style="width:'+barW+'%;background:'+tier.bg+'"></span>'
         +'<span class="ss-name">'+esc(s.split(' ').slice(0,2).join(' '))+'</span>'
         +'<span class="ss-num" style="color:'+tier.c+'">'+tier.pct+'%</span></button>';
@@ -5320,7 +5321,7 @@ function renderTable(rows){
       +'<span class="score-track"><span class="score-fill" style="width:'+clamp(sc,0,100)+'%;background:'+scoreColor(sc,cuts)+'"></span></span>'
       +'</div>';
 
-    const rsCol=r.rs>=80?'var(--text)':r.rs>=60?'var(--text2)':'var(--text3)';
+    const rsCol=r.rs>=80?'var(--green)':r.rs>=60?'var(--yellow)':'var(--text3)';
     const rsEl='<div class="mini-bar-wrap"><div class="mini-bar"><div class="mini-bar-fill" style="width:'+(r.rs??'—')+'%;background:'+rsCol+';color:'+rsCol+'"></div></div><span class="mn" style="color:'+rsCol+';font-weight:600">'+(r.rs??'—')+'</span></div>';
 
     const rPos=clamp(r.rangePos*100,2,98);
@@ -5452,8 +5453,8 @@ function renderGallery(srcRows){
       return '<div class="gstat" title="'+tip+'"><div class="gstat-lbl">'+lbl+'</div><div class="gstat-val '+cls+'">'+arrow+pct(v)+'</div></div>';
     };
     const rsHi=r.rs>=80, rsMid=r.rs>=60;
-    const rsC = rsHi?'var(--text)':rsMid?'var(--text2)':'var(--text3)';
-    const rsBg = rsHi?'var(--fill3)':rsMid?'var(--fill2)':'var(--fill)';
+    const rsC = rsHi?'var(--green)':rsMid?'var(--yellow)':'var(--text3)';
+    const rsBg = rsHi?'rgba(46,204,113,0.13)':rsMid?'rgba(245,185,74,0.13)':'rgba(117,137,168,0.10)';
     return '<div class="gcard" role="group" aria-label="'+escHtml(r.ticker)+'" tabindex="0" onclick="openChart(\''+r.sym+'\',\''+r.ticker+'\',\''+esc(r.name)+'\')" onkeydown="if((event.key===\'Enter\'||event.key===\' \')&&event.target===this){event.preventDefault();openChart(\''+r.sym+'\',\''+r.ticker+'\',\''+esc(r.name)+'\')}">'
       +'<div class="gcard-head"><div class="gcard-left"><button class="star-btn '+(wl?'on':'off')+'" onclick="toggleWL(event,\''+r.ticker+'\')" aria-label="'+(wl?'הסר מרשימת מעקב':'הוסף לרשימת מעקב')+'" aria-pressed="'+wl+'">'+(wl?'★':'☆')+'</button>'
       +'<div class="gcard-id"><div class="gcard-symline"><span class="gcard-sym">'+r.ticker+'</span><span class="gcard-price">$'+priceStr+'</span></div><div class="gcard-name" title="'+escHtml(r.name)+'">'+escHtml(r.name)+'</div>'

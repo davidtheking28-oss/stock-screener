@@ -1522,12 +1522,12 @@
     const greenIn = el => [...el.querySelectorAll('*')].filter(e => e.textContent.trim() && !e.children.length && getComputedStyle(e).color === green && getComputedStyle(e).display !== 'none' && !e.closest('.score-cell')).map(e => e.textContent);
     setScreener('sepa', true);
     results = [{ ...common, scoreKind: 'sepa', score: 85 }]; renderTable();
-    check('colour: a strong row keeps green for the score only', greenIn($('tableView')).length === 0
+    check('colour: a strong row keeps green for the score and the RS rating only', greenIn($('tableView')).join() === '92'
       && getComputedStyle($('tableView').querySelector('.score-val')).color === green, JSON.stringify(greenIn($('tableView'))));
     _dataGen++; results = [{ ...common, eps: -20, scoreKind: 'sepa', score: 85 }]; renderTable();
     check('colour: a negative figure still reads red', [...$('tableView').querySelectorAll('.neg')].some(e => getComputedStyle(e).color === probe('var(--red)')));
     renderGallery();
-    check('colour: gallery figures and badges are not green', greenIn($('galleryView')).length === 0, JSON.stringify(greenIn($('galleryView'))));
+    check('colour: in the gallery only the RS rating is green', greenIn($('galleryView')).join() === 'RS,92', JSON.stringify(greenIn($('galleryView'))));
     {
       const keepAll = allResults, colours = () => [...$('tableView').querySelectorAll('.score-val')].map(e => getComputedStyle(e).color);
       const yellow = probe('var(--yellow)'), grey = probe('var(--text3)'), keepCol = colVis.score, keepKey = sortKey, keepDir = sortDir;
@@ -1550,6 +1550,13 @@
       const weights = nums(head, /\((\d+)%\)/g), maxes = nums($('tableView').querySelector('.score-cell').title, /\n[^\n]*\/(\d+)/g);
       check('score header: ' + k + ' describes its own formula', k === 'cleanbase' ? head.includes('בסיס נקי') && !weights : !!weights && weights === maxes, head);
     }
+    const keepMap = sectorStrengthMap;
+    setScreener('sepa', true);
+    sectorStrengthMap = { S1: 60, S2: 40, S3: 20 };
+    const tone = s => { const e = document.createElement('div'); e.innerHTML = sectorBadgeHtml(s); document.body.appendChild(e); const v = getComputedStyle(e.firstElementChild).color; e.remove(); return v; };
+    check('colour: the sector rank is green in the top third, yellow in the middle, grey last',
+      tone('S1') === green && tone('S2') === probe('var(--yellow)') && tone('S3') === probe('var(--text3)'), [tone('S1'), tone('S2'), tone('S3')].join(' '));
+    sectorStrengthMap = keepMap;
     results = keep; mode = keepMode;
     check('header: saved results on open collapse the criteria panel', [...document.scripts].some(x => /if\(loadResultsCache\(\)\)\{ \$\('filterPanel'\)\.classList\.remove\('open'\)/.test(x.textContent)));
     check('header: the sector strip and the performance panel share one row', $('sectorStrength').parentElement === $('perfPanel').parentElement
