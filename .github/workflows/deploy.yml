@@ -67,5 +67,8 @@ jobs:
         with:
           path: dist
 
+      - name: Wait for the artifact to be listed
+        run: sleep 15
+
       - uses: actions/deploy-pages@v4
         id: deployment
