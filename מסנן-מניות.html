@@ -2416,14 +2416,17 @@ function _vcpExactFail(r, bars, opts={}){
   if(!v) return true;
   const minC = opts.minC ?? 3;
   if(v.contractions < minC) return true;
-  // Each pullback shallower than the one before it — the contraction itself,
-  // and the one thing the pattern is named for. Checked across the last minC
-  // legs, not just the final pair: v.tighteningOK compares two, so a chart with
-  // ten random legs passes it on any two that happen to shrink. Rows restored
-  // from an older results cache have no depths array; fall back to the pair.
+  // The newest pullback must be the shallowest of the last minC — not just
+  // shallower than the one before it (v.tighteningOK), which ten random legs
+  // pass on any two that happen to shrink. The earlier legs may be out of order:
+  // requiring every step to shrink listed 11 of 91 real base breakouts before
+  // they happened, this lists 25, at no worse a 20-day return (replayed
+  // 2026-12-16 over 50 sessions, ~2,000 names). strictLegs keeps the full order
+  // for cleanbase's VCP source. Rows restored from an older results cache have
+  // no depths array; fall back to the pair.
   const legs = Array.isArray(v.depths) ? v.depths.slice(-minC) : null;
   if(!legs){ if(!v.tighteningOK) return true; }
-  else if(legs.length < minC || legs.some((d,i)=>i>0 && d>=legs[i-1])) return true;
+  else if(legs.length < minC || legs.slice(0,-1).some((d,i)=>d<=legs[opts.strictLegs ? i+1 : minC-1])) return true;
   if(v.lastDepth==null || v.lastDepth > (opts.maxDepth ?? 12)) return true;
   if(opts.reqDryUp && v.volDryUp!==true) return true;
   if(v.distToPivot==null) return true;
@@ -2709,7 +2712,7 @@ async function _cleanbaseUniverse(universe, rsMap, signal){
   const pendings=[];
   for(const s of CLEANBASE_SOURCES){
     _asScreener=s;
-    try{ pendings.push(validateExact(applyFilters(universe, rsMap).filter(keep), s, null, signal).then(rows=>({s,rows}))); }
+    try{ pendings.push(validateExact(applyFilters(universe, rsMap).filter(keep), s, null, signal, true).then(rows=>({s,rows}))); }
     finally{ _asScreener=null; }
   }
   const byT=new Map();
@@ -2788,7 +2791,7 @@ async function _tagAlsoIn(rows, universe, rsMap, signal){
 }
 const _high50=bars=>Math.max(...bars.slice(-50).map(b=>b.h));
 const _winnersNearHigh=(close, high50, pct)=>close>=high50*(1-pct/100);
-async function validateExact(list, scr, onProgress, signal){
+async function validateExact(list, scr, onProgress, signal, strictLegs=false){
   signal?.throwIfAborted();
   if((scr!=='sepa'&&scr!=='power'&&scr!=='qulla'&&scr!=='vcp'&&scr!=='cleanbase'&&scr!=='winners'&&scr!=='stage2')||!HAS_SUPABASE||!list.length) return list;
   const winFromHigh=num('winFromHigh');
@@ -2797,7 +2800,7 @@ async function validateExact(list, scr, onProgress, signal){
   const move3Min=num('move3Min')||0, move6Min=num('move6Min')||0;
   const reqVcp=chk('requireVCP'), reqRsLine=chk('requireRSLine');
   const vcpOpts={minC:num('vcpContractions')||3, maxDepth:num('vcpDepthMax')||12,
-                 maxBelow:num('pivotBelow')||10, reqDryUp:chk('vcpDryUp')};
+                 maxBelow:num('pivotBelow')||10, reqDryUp:chk('vcpDryUp'), strictLegs};
   const s2Opts={baseWeeks:num('s2BaseWeeks'), depthMax:num('s2DepthMax'), volMin:num('s2VolMin'), within:num('s2Within'), above:num('s2Above'), below:num('s2Below')};
   const consolBars=(num('consolWeeks')||2)*5;
   // Warm the cache in a handful of batched requests before the per-ticker

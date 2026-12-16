@@ -482,7 +482,14 @@
       mkStock('U:NOPE', { ...base, name: 'NOPE', sector: 'Utilities', gross_margin: 10 }),
       mkStock('U:EARN', { ...base, name: 'EARN', sector: 'Technology Services', earnings_release_next_date: Date.now() / 1000 + 2 * 86400 }),
     ];
+    const realExact = validateExact, strictSeen = [];
+    validateExact = (...a) => { strictSeen.push(a[4]); return realExact(...a); };
     const pool = await _cleanbaseUniverse(uni, { 'U:GROWA': 85, 'U:NOPE': 85, 'U:EARN': 85 });
+    validateExact = realExact;
+    check('cleanbase pool: its VCP source keeps the full shrinking order, the VCP screener does not',
+      strictSeen.length === CLEANBASE_SOURCES.length && strictSeen.every(x => x === true)
+      && /strictLegs=false\)/.test(realExact.toString()) && /reqDryUp:chk\('vcpDryUp'\), strictLegs\}/.test(realExact.toString()),
+      'got ' + JSON.stringify(strictSeen));
     const growa = pool.find(r => r.ticker === 'GROWA');
     check('cleanbase pool: a stock passing another screener on its own criteria is a candidate, tagged with it',
       growa && growa.via.includes('growth'), 'got ' + JSON.stringify(pool.map(r => [r.ticker, r.via])));
@@ -1027,16 +1034,23 @@
     check('vcp: the minimum contraction count is honoured at the boundary',
       _vcpExactFail(withDepths([12, 8, 4]), rising, { ...g, minC: 3 }) === false
       && _vcpExactFail(withDepths([12, 8, 4]), rising, { ...g, minC: 4 }) === true);
-    // The whole point of the pattern: EVERY leg in the required window has to
-    // be shallower than the one before it. tighteningOK alone compares only the
-    // last two, so ten noisy legs pass it whenever the final pair happens to
-    // shrink — measured live, that is how GOOG/XOM/WELL reached the top of this
-    // screener before the sequence rule replaced it.
+    // The newest leg has to be the shallowest of the whole required window.
+    // tighteningOK alone compares only the last two, so ten noisy legs pass it
+    // whenever the final pair happens to shrink.
     check('vcp: tightening is measured across the whole required window',
       _vcpExactFail(withDepths([4, 12, 9, 6]), rising, { ...g, minC: 3 }) === false
       && _vcpExactFail(withDepths([4, 12, 9, 6]), rising, { ...g, minC: 4 }) === true);
     check('vcp: a flat (non-shrinking) leg is not a contraction',
       _vcpExactFail(withDepths([10, 6, 6]), rising, { ...g, minC: 3 }) === true);
+    // MLAB 2026-12-16: 8.51/9.67/7.24 is tightening; only the order of the two
+    // older legs is off.
+    check('vcp: the older legs may be out of order as long as the newest is the shallowest',
+      _vcpExactFail(withDepths([8.51, 9.67, 7.24]), rising, { ...g, minC: 3 }) === false
+      && _vcpExactFail(withDepths([7, 9.67, 7.24]), rising, { ...g, minC: 3 }) === true
+      && _vcpExactFail(withDepths([7.24, 9.67, 7.24]), rising, { ...g, minC: 3 }) === true);
+    check('vcp: strictLegs still requires every leg to shrink',
+      _vcpExactFail(withDepths([8.51, 9.67, 7.24]), rising, { ...g, minC: 3, strictLegs: true }) === true
+      && _vcpExactFail(withDepths([12, 8, 4]), rising, { ...g, minC: 3, strictLegs: true }) === false);
     // Rows restored from an older results cache predate the depths array.
     check('vcp: falls back to tighteningOK when depths are absent',
       _vcpExactFail({ perf6: 30, vcp: { contractions: 3, lastDepth: 4, tighteningOK: true, volDryUp: true, pivot: 100, distToPivot: -2 } }, rising, { ...g, minC: 3 }) === false
@@ -1062,8 +1076,8 @@
     // whose sequences are mostly noise (NTRA: 9.17, 9.34, 9.15, 6.45) against
     // 45 clean ones at 3.
     check('vcp: the default contraction window is 3 legs',
-      _vcpExactFail({ perf6: 30, vcp: { ...dryBase, depths: [4, 8, 9, 4], contractions: 4, volDryUp: true } }, rising) === true
-      && _vcpExactFail({ perf6: 30, vcp: { ...dryBase, depths: [4, 8, 9, 4], contractions: 4, volDryUp: true } }, rising, { minC: 2 }) === false
+      _vcpExactFail({ perf6: 30, vcp: { ...dryBase, depths: [9, 3, 8, 4], contractions: 4, volDryUp: true } }, rising) === true
+      && _vcpExactFail({ perf6: 30, vcp: { ...dryBase, depths: [9, 3, 8, 4], contractions: 4, volDryUp: true } }, rising, { minC: 2 }) === false
       && _vcpExactFail({ perf6: 30, vcp: { ...dryBase, volDryUp: true } }, rising) === false);
 
     setScreener('vcp', true);

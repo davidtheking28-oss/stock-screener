@@ -154,8 +154,10 @@ Non-obvious pieces, all of them found by measuring live rather than by reading:
   happen to shrink at the end. Measured live at that setting: GOOG, XOM, WELL
   and CSX topped the list — mega-cap noise, not bases. `_vcp` now also returns
   `depths` (purely additive; the SEPA toggle and the VCP column still read
-  `tighteningOK`), and `_vcpExactFail` requires the last `minC` legs to be
-  strictly decreasing. **Do not swap that back for `tighteningOK`.**
+  `tighteningOK`), and `_vcpExactFail` requires the newest leg to be the
+  shallowest of the last `minC` (2026-12-16; until then every step had to
+  shrink, which missed most real breakouts). Cleanbase's VCP source still uses
+  the full order via `strictLegs`. **Do not swap that back for `tighteningOK`.**
 - **The default is 3 contractions, not 2.** Measured on the same universe:
   2 → 129 names with sequences that are mostly noise (NTRA: 9.17, 9.34, 9.15,
   6.45); 3 → 45 with clean ones (CNK: 17.94, 6.93, 4.20); 4 → 13, which is
