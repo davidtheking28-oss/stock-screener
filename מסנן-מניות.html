@@ -659,6 +659,7 @@ tbody tr:last-child td { border-bottom: none; }
 .mn { font: 500 13px var(--mono-data); color: var(--text2); direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 .mn.hi { color: var(--text); font-weight: 600; }
 .pos { color: var(--green); } .neg { color: var(--red); }
+#tableView .pos, #galleryView .pos { color: var(--text); }
 
 /* score ring */
 /* The score was a 44px ring with a glow filter drawn once per row: decoration
@@ -921,10 +922,15 @@ tbody tr:last-child td { border-bottom: none; }
 
 .sector-strength {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-  padding: 10px 18px; border-bottom: 1px solid var(--border); background: var(--bg2);
+  padding: 6px 18px; border-bottom: 1px solid var(--border); background: var(--bg2);
 }
 .sector-strength:empty { display: none; }
-.perf-panel { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--border2); border-radius: 10px; }
+.meta-row { display: flex; flex-wrap: wrap; align-items: stretch; background: var(--bg2); }
+.meta-row > .sector-strength { flex: 1000 1 0; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.meta-row > .sector-strength::-webkit-scrollbar { display: none; }
+.meta-row .ss-title, .meta-row .ss-chip { flex-shrink: 0; white-space: nowrap; }
+.perf-panel { flex: 1 0 auto; padding: 4px 18px; border-bottom: 1px solid var(--border); display: grid; align-content: center; }
+.perf-panel[open] { flex-basis: 100%; padding-bottom: 10px; }
 .perf-panel summary { cursor: pointer; font: 600 11px var(--sans); color: var(--text2); min-height: 24px; display: flex; align-items: center; }
 .perf-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
 .perf-table th, .perf-table td { padding: 6px 8px; text-align: right; border-top: 1px solid var(--border2); }
@@ -940,7 +946,6 @@ tbody tr:last-child td { border-bottom: none; }
 }
 @media (hover: hover) and (pointer: fine) { .ss-chip:hover { border-color: rgba(79,131,255,0.4); } }
 .ss-chip.on { border-color: var(--accent2); color: var(--text); }
-.ss-chip.strong:hover { border-color: rgba(46,204,113,0.45); }
 .ss-bar { position: absolute; right: 0; top: 0; bottom: 0; z-index: 0; border-radius: 7px 0 0 7px; transition: width .25s ease; }
 .ss-name, .ss-num { position: relative; z-index: 1; }
 .ss-num { font: 700 11.5px var(--mono-data); }
@@ -960,6 +965,7 @@ tbody tr:last-child td { border-bottom: none; }
 @media (max-width: 640px) {
   :root { --ctl-h: 44px; }
   .ss-chip { min-height: 44px; padding: 8px 12px; }
+  .meta-row .ss-title { display: none; }
   /* .view-tabs is --ctl-h (44px) tall, but its own 3px vertical padding left
      only 38px for the actual button — measured live, confirmed under the
      44px touch-target minimum. Zeroing the wrapper's padding here (instead of
@@ -1022,6 +1028,21 @@ body:has(#resultsPanel[style*="display: block"]) #filterPanel:not(.open) .filter
 .fp-title:first-child { border-top:0; padding-top:0; }
 .cname, .gcard-name, .fp-hint { font-size:12px; }
 .validation-note { margin:4px 0 0; font:500 11px var(--sans); color:var(--text2); }
+@media(min-width:681px) {
+  .main { padding-top:12px; }
+  .filter-panel { margin-bottom:10px; }
+  .results-header { padding-block:8px; }
+  #tableView thead th { padding-block:8px; }
+}
+@media(min-width:1160px) {
+  .filter-panel:not(.open):not(.wl-mode) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+  .filter-panel:not(.open) > .filter-header { border-bottom:0; border-radius:var(--r4); padding-block:10px; }
+  .filter-panel:not(.open) .filter-sub { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .filter-panel:not(.open) .filter-title { flex-shrink:0; }
+  .filter-panel:not(.open) > .screeners { flex-wrap:nowrap; border-bottom:0; padding:8px 20px 8px 12px; }
+  .filter-panel:not(.open) > .screeners > .preset-label { display:none; }
+  .filter-panel:not(.open) > .filter-body, .filter-panel:not(.open) > .filter-actions { grid-column:1 / -1; }
+}
 @media(min-width:681px) {
   .filter-sections.single .fields { grid-template-columns:repeat(2,minmax(0,360px)); gap:12px 28px; justify-content:start; }
   .filter-sections.single .field { grid-column:auto; grid-template-columns:minmax(0,1fr) 86px; gap:12px; }
@@ -1210,8 +1231,10 @@ body:has(#resultsPanel[style*="display: block"]) #filterPanel:not(.open) .filter
         </div>
       </div>
     </div>
+    <div class="meta-row">
     <div id="sectorStrength" class="sector-strength"></div>
-    <details id="perfPanel" class="perf-panel" ontoggle="if(this.open) loadScreenerPerf()"><summary>ביצועי המסנן — מניות שנכנסו ב-60 הימים האחרונים</summary><div id="perfBody"></div></details>
+    <details id="perfPanel" class="perf-panel" ontoggle="if(this.open) loadScreenerPerf()"><summary title="מניות שנכנסו למסנן ב-60 הימים האחרונים">ביצועי המסנן</summary><div id="perfBody"></div></details>
+    </div>
     <div id="wlMissing" class="wl-missing" style="display:none"></div>
     <div id="wlBreakouts" class="wl-missing" style="display:none"></div>
     <div id="tableView" class="table-wrap"></div>
@@ -3512,8 +3535,8 @@ function sectorRankTier(sector){
   // ratio missed 1.5x by a hair. Even thirds read as "in order" the way a
   // strict cutoff didn't.
   const idx = rank <= Math.ceil(total/3) ? 0 : rank <= Math.ceil(total*2/3) ? 1 : 2;
-  const c = idx===0?'var(--green)':idx===1?'var(--yellow)':'var(--text3)';
-  const bg = idx===0?'rgba(46,204,113,0.13)':idx===1?'rgba(245,185,74,0.13)':'rgba(117,137,168,0.10)';
+  const c = idx===0?'var(--text)':idx===1?'var(--text2)':'var(--text3)';
+  const bg = idx===0?'var(--fill3)':idx===1?'var(--fill2)':'var(--fill)';
   return {pct, rank, total, c, bg};
 }
 
@@ -4616,11 +4639,11 @@ function renderSectorStrength(){
   if(!ranked.length){ wrap.innerHTML=''; return; }
   const maxPct=ranked[0].tier.pct||1;
   const active=$('sectorFilter')?.value||'';
-  wrap.innerHTML='<span class="ss-title">עוצמת סקטורים — מהחזק לחלש</span>'
+  wrap.innerHTML='<span class="ss-title" title="עוצמת סקטורים — מהחזק לחלש">סקטורים מהחזק לחלש</span>'
     +ranked.map(({s,tier,n})=>{
       const barW=Math.round(tier.pct/maxPct*100);
       const on=active===s;
-      return '<button class="ss-chip'+(on?' on':'')+(tier.rank<=Math.ceil(tier.total/3)?' strong':'')+'" onclick="selectSector(\''+(on?'':esc(s))+'\')" title="מקום '+tier.rank+' מתוך '+tier.total+' סקטורים — '+tier.pct+'% מהמניות ב'+esc(s)+' עומדות ב-Trend Template · '+n+' תוצאות עוברות את הסינון הנוכחי">'
+      return '<button class="ss-chip'+(on?' on':'')+'" onclick="selectSector(\''+(on?'':esc(s))+'\')" title="מקום '+tier.rank+' מתוך '+tier.total+' סקטורים — '+tier.pct+'% מהמניות ב'+esc(s)+' עומדות ב-Trend Template · '+n+' תוצאות עוברות את הסינון הנוכחי">'
         +'<span class="ss-bar" style="width:'+barW+'%;background:'+tier.bg+'"></span>'
         +'<span class="ss-name">'+esc(s.split(' ').slice(0,2).join(' '))+'</span>'
         +'<span class="ss-num" style="color:'+tier.c+'">'+tier.pct+'%</span></button>';
@@ -5123,6 +5146,30 @@ function renderTable(rows){
       const rsS=Math.round(clamp(r.rs,0,99)/99*20*p);
       const revS=sc-epsS-hiS-perfYS-rsS;
       scTip='ציון מומנטום שנתי: '+(sc??'—')+'/100\nEPS: '+epsS+'/30\nקרבה לשיא: '+hiS+'/25\nביצוע שנתי: '+perfYS+'/20\nRS: '+rsS+'/20\nהכנסות: '+revS+'/5'+(_extended(r)?'\nמתוחה: הציון הופחת ב-15%':'');
+    } else if(r.scoreKind==='vcp'||r.scoreKind==='cleanbase'){
+      const v=r.vcp, g=r.rangeSetup, t=r.pause, p=r.pullback, range=r.scoreKind==='cleanbase' && g && !t, quiet=r.scoreKind==='cleanbase' && p && t && !range;
+      const rsMax=quiet?15:20;
+      const pivotS=v?.distToPivot==null?0:clamp(1-Math.abs(v.distToPivot)/10,0,1)*20;
+      const parts=range ? [
+        ['נגיעות בתקרה',clamp((g.touches-2)/4,0,1)*20,20],
+        ['מצב הפריצה',g.kind==='breakout'?25-Math.min(g.since??0,3)*3:g.kind==='retest'?18:clamp(1-Math.abs(g.distPct)/4,0,1)*20,25],
+        ['הידוק הטווח',clamp(1-g.height/14,0,1)*20,20],
+      ] : quiet ? [
+        ['הידוק התיקון',clamp(1-p.spanRatio/0.5,0,1)*25,25],
+        ['התייבשות נפח',clamp((1-t.volAvg)/0.5,0,1)*20,20],
+        ['נרות שקטים',clamp((1-t.rangeMax)/0.5,0,1)*10,10],
+        ['קרבה ל-Pivot',pivotS,20],
+      ] : [
+        ['הידוק אחרון',v?.lastDepth==null?0:clamp(1-v.lastDepth/15,0,1)*25,25],
+        ['קרבה ל-Pivot',pivotS,20],
+        ['מספר התכווצויות',clamp(((v?.contractions||0)-1)/3,0,1)*10,10],
+        ['התייבשות נפח',v?.volDryUp===true?10:0,10],
+      ];
+      parts.push(['EPS',epsScore(r.eps,10),10]);
+      if(!quiet) parts.push(['הכנסות',Math.min(clamp(r.rev??0,0,200)/200,1)*5,5]);
+      const shown=parts.map(([l,x,max])=>[l,Math.round(x*penalty),max]);
+      shown.push(['RS',sc-shown.reduce((a,x)=>a+x[1],0),rsMax]);
+      scTip='ציון '+(r.scoreKind==='vcp'?'VCP':'בסיס נקי')+': '+(sc??'—')+'/100'+shown.map(([l,x,max])=>'\n'+l+': '+x+'/'+max).join('');
     } else if(r.scoreKind==='power'){
       const rsS=Math.round(clamp(r.rs,0,99)/99*30*penalty);
       const hiS=Math.round(clamp((1-Math.max(0,-r.fromHighPct)/25),0,1)*15*penalty);
@@ -5145,15 +5192,15 @@ function renderTable(rows){
       +'<span class="score-track"><span class="score-fill" style="width:'+clamp(sc,0,100)+'%;background:'+scoreColor(sc)+'"></span></span>'
       +'</div>';
 
-    const rsCol=r.rs>=80?'var(--green)':r.rs>=60?'var(--yellow)':'var(--text3)';
+    const rsCol=r.rs>=80?'var(--text)':r.rs>=60?'var(--text2)':'var(--text3)';
     const rsEl='<div class="mini-bar-wrap"><div class="mini-bar"><div class="mini-bar-fill" style="width:'+(r.rs??'—')+'%;background:'+rsCol+';color:'+rsCol+'"></div></div><span class="mn" style="color:'+rsCol+';font-weight:600">'+(r.rs??'—')+'</span></div>';
 
     const rPos=clamp(r.rangePos*100,2,98);
-    const rCol=r.rangePos>0.7?'var(--green)':r.rangePos>0.4?'var(--yellow)':'var(--red)';
+    const rCol=r.rangePos>0.7?'var(--text)':r.rangePos>0.4?'var(--text2)':'var(--text3)';
     const rngEl='<div class="mini-bar-wrap"><div class="range-track"><div class="range-dot" style="left:'+rPos+'%;background:'+rCol+'"></div></div><span class="mn" style="color:'+rCol+'">'+(r.rangePos*100).toFixed(0)+'%</span></div>';
 
     const vr=r.vol&&r.avgVol?r.vol/r.avgVol:null;
-    const vCol=vr==null?'var(--text3)':vr>=1.5?'var(--green)':vr<0.7?'var(--red)':'var(--text2)';
+    const vCol=vr==null||vr<0.7?'var(--text3)':vr>=1.5?'var(--text)':'var(--text2)';
     const volEl='<div class="mini-bar-wrap"><div class="mini-bar"><div class="mini-bar-fill" style="width:'+Math.min((vr??0)*50,100)+'%;background:'+vCol+';color:'+vCol+'"></div></div><span class="mn" style="color:'+vCol+'">'+fmtVol(r.vol)+'</span></div>';
 
     const priceStr=r.close>=100?r.close.toFixed(0):r.close.toFixed(2);
@@ -5183,18 +5230,18 @@ function renderTable(rows){
       +col('score',  '<td>'+scEl+'</td>')
       +col('rs',     '<td>'+rsEl+'</td>')
       +(showPivot ? '<td>'+pivotHtml(r.vcp)+'</td>' : '')
-      +col('adr',    (()=>{const a=r.adrPct??r.volD;const c=a==null?'var(--text3)':a>=5?'var(--green)':a>=3.5?'var(--yellow)':'var(--text3)';return '<td><span class="mn" style="color:'+c+';font-weight:600">'+(a==null?'—':a.toFixed(1)+'%')+'</span></td>';})())
+      +col('adr',    (()=>{const a=r.adrPct??r.volD;const c=a==null||a<3.5?'var(--text3)':a>=5?'var(--text)':'var(--text2)';return '<td><span class="mn" style="color:'+c+';font-weight:600">'+(a==null?'—':a.toFixed(1)+'%')+'</span></td>';})())
       +col('rsline', (()=>{
           const l=r.rsLine;
           if(!l) return '<td><span class="mn" style="color:var(--text3)">—</span></td>';
-          const c=l.atHigh?'var(--green)':l.pctFromHigh>=-5?'var(--yellow)':'var(--text3)';
+          const c=l.atHigh?'var(--text)':l.pctFromHigh>=-5?'var(--text2)':'var(--text3)';
           const tip=l.atHigh?'קו ה-RS בשיא חדש מול SPY':'קו ה-RS '+Math.abs(l.pctFromHigh).toFixed(1)+'% מתחת לשיא מול SPY';
           return '<td title="'+tip+'"><span class="mn" style="color:'+c+';font-weight:600">'
             +(l.atHigh?'שיא':l.pctFromHigh.toFixed(1)+'%')+'</span></td>';
         })())
       +col('perfY',  '<td><span class="mn '+((r.perfY??0)>=0?'pos':'neg')+'">'+pct(r.perfY)+'</span></td>')
       +col('perf3',  '<td><span class="mn '+((r.perf3??0)>=0?'pos':'neg')+'">'+pct(r.perf3)+'</span></td>')
-      +col('eps',    (()=>{const q=r.epsQoq;const arr=q==null?'':q>5?'<span style="color:var(--green);font-size:10px;margin-right:2px">↑</span>':q<-5?'<span style="color:var(--red);font-size:10px;margin-right:2px">↓</span>':'<span style="color:var(--text3);font-size:10px;margin-right:2px">→</span>';const tip=q!=null?'שנה/שנה: '+pct(r.eps)+' · רבעון מול קודם: '+pct(q):'צמיחת רווח למניה שנה/שנה';return '<td title="'+tip+'">'+arr+'<span class="mn '+((r.eps??0)>=0?'pos':'neg')+'">'+pct(r.eps)+'</span></td>';})())
+      +col('eps',    (()=>{const q=r.epsQoq;const arr=q==null?'':q>5?'<span style="color:var(--text3);font-size:10px;margin-right:2px">↑</span>':q<-5?'<span style="color:var(--red);font-size:10px;margin-right:2px">↓</span>':'<span style="color:var(--text3);font-size:10px;margin-right:2px">→</span>';const tip=q!=null?'שנה/שנה: '+pct(r.eps)+' · רבעון מול קודם: '+pct(q):'צמיחת רווח למניה שנה/שנה';return '<td title="'+tip+'">'+arr+'<span class="mn '+((r.eps??0)>=0?'pos':'neg')+'">'+pct(r.eps)+'</span></td>';})())
       +col('rev',    '<td><span class="mn '+((r.rev??0)>=0?'pos':'neg')+'">'+pct(r.rev)+'</span></td>')
       +col('range',  '<td>'+rngEl+'</td>')
       +col('roe',    '<td><span class="mn">'+pct(r.roe)+'</span></td>')
@@ -5276,10 +5323,9 @@ function renderGallery(srcRows){
       const arrow = v==null ? '' : '<span class="gstat-arrow">'+(up?'▲':'▼')+'</span>';
       return '<div class="gstat" title="'+tip+'"><div class="gstat-lbl">'+lbl+'</div><div class="gstat-val '+cls+'">'+arrow+pct(v)+'</div></div>';
     };
-    const fhUp = r.fromHighPct>=-8;
     const rsHi=r.rs>=80, rsMid=r.rs>=60;
-    const rsC = rsHi?'var(--green)':rsMid?'var(--yellow)':'var(--text3)';
-    const rsBg = rsHi?'rgba(46,204,113,0.13)':rsMid?'rgba(245,185,74,0.13)':'rgba(117,137,168,0.10)';
+    const rsC = rsHi?'var(--text)':rsMid?'var(--text2)':'var(--text3)';
+    const rsBg = rsHi?'var(--fill3)':rsMid?'var(--fill2)':'var(--fill)';
     return '<div class="gcard" role="group" aria-label="'+escHtml(r.ticker)+'" tabindex="0" onclick="openChart(\''+r.sym+'\',\''+r.ticker+'\',\''+esc(r.name)+'\')" onkeydown="if((event.key===\'Enter\'||event.key===\' \')&&event.target===this){event.preventDefault();openChart(\''+r.sym+'\',\''+r.ticker+'\',\''+esc(r.name)+'\')}">'
       +'<div class="gcard-head"><div class="gcard-left"><button class="star-btn '+(wl?'on':'off')+'" onclick="toggleWL(event,\''+r.ticker+'\')" aria-label="'+(wl?'הסר מרשימת מעקב':'הוסף לרשימת מעקב')+'" aria-pressed="'+wl+'">'+(wl?'★':'☆')+'</button>'
       +'<div class="gcard-id"><div class="gcard-symline"><span class="gcard-sym">'+r.ticker+'</span><span class="gcard-price">$'+priceStr+'</span></div><div class="gcard-name" title="'+escHtml(r.name)+'">'+escHtml(r.name)+'</div>'
@@ -5293,7 +5339,7 @@ function renderGallery(srcRows){
       +(activeScreener==='commodities'
         ? stat('ביצ׳ 3 חודשים', r.perf3, 'שינוי מחיר ב-3 חודשים')
         : stat('EPS YoY', r.eps, r.epsQoq!=null?'שנה מול שנה: '+pct(r.eps)+' · רבעון מול הקודם: '+pct(r.epsQoq):'צמיחת רווח למניה, שנה מול שנה'))
-      +'<div class="gstat" title="מרחק מהשיא של 52 שבועות"><div class="gstat-lbl">מהשיא</div><div class="gstat-val '+(fhUp?'pos':'neg')+'">'+r.fromHighPct.toFixed(1)+'%</div></div>'
+      +'<div class="gstat" title="מרחק מהשיא של 52 שבועות"><div class="gstat-lbl">מהשיא</div><div class="gstat-val pos">'+r.fromHighPct.toFixed(1)+'%</div></div>'
       +'</div></div>';
   });
 
@@ -5870,7 +5916,7 @@ updUnitHints();
 renderMyPresets();
 loadUniverseCache();
 backfillSectorStrength();
-loadResultsCache();
+if(loadResultsCache()){ $('filterPanel').classList.remove('open'); document.querySelector('.filter-header').setAttribute('aria-expanded','false'); }
 // loadResultsCache calls applyView, but bails before it whenever there is no
 // usable cache (none saved, older than a day, or from a different screener).
 // mode/layout are restored from localStorage regardless, so that path left the

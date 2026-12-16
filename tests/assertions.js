@@ -1483,6 +1483,43 @@
     setScreener('sepa', true);
   }
 
+  // ── score breakdown, colour and header height ──
+  {
+    const common = { sym: 'T:X', ticker: 'X', name: 'x', close: 50, rs: 92, eps: 40, rev: 30, perfY: 80, perf3: 10, fromHighPct: -3, rangePos: 0.9, adrPct: 6, sector: 'Technology', vol: 2e6, avgVol: 1e6 };
+    const vcp = { lastDepth: 5, distToPivot: -2, contractions: 3, volDryUp: true, pivot: 51 };
+    const kinds = [
+      ['vcp', { vcp }, ['הידוק אחרון', 'מספר התכווצויות']],
+      ['cleanbase', { vcp, pullback: { spanRatio: 0.2 }, pause: { volAvg: 0.6, rangeMax: 0.7 } }, ['הידוק התיקון', 'נרות שקטים']],
+      ['cleanbase', { rangeSetup: { touches: 4, kind: 'breakout', since: 1, distPct: 1, height: 8, top: 49 } }, ['נגיעות בתקרה', 'מצב הפריצה']],
+    ];
+    const keep = results, keepMode = mode; mode = 'screen';
+    for (const [k, extra, labels] of kinds) for (const eps of [40, -60]) {
+      setScreener(k, true);
+      const row = { ...common, ...extra, eps, scoreKind: k }; row.score = calcScore(row, k);
+      _dataGen++; results = [row]; renderTable();
+      const tip = $('tableView').querySelector('.score-cell').title;
+      const parts = [...tip.matchAll(/: (-?\d+)\/(\d+)/g)].slice(1).map(m => [+m[1], +m[2]]);
+      check('score tooltip: ' + k + ' (' + labels[0] + ', EPS ' + eps + ') shows its own terms and sums to the score',
+        labels.every(l => tip.includes(l)) && !tip.includes('SEPA') && parts.reduce((x, y) => x + y[1], 0) === 100
+        && parts.every(([v, max]) => v >= 0 && v <= max) && parts.reduce((x, y) => x + y[0], 0) === row.score, tip);
+    }
+    const probe = c => { const e = document.createElement('i'); e.style.color = c; document.body.appendChild(e); const v = getComputedStyle(e).color; e.remove(); return v; };
+    const green = probe('var(--green)');
+    const greenIn = el => [...el.querySelectorAll('*')].filter(e => e.textContent.trim() && !e.children.length && getComputedStyle(e).color === green && getComputedStyle(e).display !== 'none' && !e.closest('.score-cell')).map(e => e.textContent);
+    setScreener('sepa', true);
+    results = [{ ...common, scoreKind: 'sepa', score: 85 }]; renderTable();
+    check('colour: a strong row keeps green for the score only', greenIn($('tableView')).length === 0
+      && getComputedStyle($('tableView').querySelector('.score-val')).color === green, JSON.stringify(greenIn($('tableView'))));
+    _dataGen++; results = [{ ...common, eps: -20, scoreKind: 'sepa', score: 85 }]; renderTable();
+    check('colour: a negative figure still reads red', [...$('tableView').querySelectorAll('.neg')].some(e => getComputedStyle(e).color === probe('var(--red)')));
+    renderGallery();
+    check('colour: gallery figures and badges are not green', greenIn($('galleryView')).length === 0, JSON.stringify(greenIn($('galleryView'))));
+    results = keep; mode = keepMode;
+    check('header: saved results on open collapse the criteria panel', [...document.scripts].some(x => /if\(loadResultsCache\(\)\)\{ \$\('filterPanel'\)\.classList\.remove\('open'\)/.test(x.textContent)));
+    check('header: the sector strip and the performance panel share one row', $('sectorStrength').parentElement === $('perfPanel').parentElement
+      && getComputedStyle($('perfPanel').parentElement).display === 'flex');
+  }
+
   // ── buyout targets pinned under the offer price ──
   {
     const base = { close: 100, SMA50: 95, SMA150: 90, SMA200: 85, price_52_week_high: 101, price_52_week_low: 40,
