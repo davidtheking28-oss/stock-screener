@@ -1593,7 +1593,7 @@ const COL_DEFS = [
 // Renaming the key makes every old cache miss once and force a real
 // recompute, instead of asking users to clear localStorage by hand again.
 const UNIVERSE_CACHE_KEY = 'sepa_universe_v3';
-const RESULTS_CACHE_KEY  = 'sepa_scan_results_v4';
+const RESULTS_CACHE_KEY  = 'sepa_scan_results_v5';
 const SCROLL_KEY = 'sepa_scroll_v1';
 
 // Restoring the right results is not enough on its own — landing back at the top
@@ -2874,6 +2874,10 @@ function rangeBadgeHtml(r){
     : 'טווח צדדי עם תקרה שטוחה ('+Number(g.touches)+' נגיעות, גובה '+g.height.toFixed(1)+'%) מעל ממוצע 21 · תקרה $'+g.top.toFixed(2);
   return '<span class="earn-badge" title="'+tip+'">'+RB_LABEL[g.kind]+'</span>';
 }
+function extBadgeHtml(r){
+  if(!_extended(r) || activeScreener==='commodities') return '';
+  return '<span class="earn-badge soon" title="המחיר '+r.ema20Ext.toFixed(0)+'% מעל ממוצע 20 הימים (EMA20) — רחוק מנקודת כניסה">מתוחה</span>';
+}
 function earnBadgeHtml(earnIn){
   if(earnIn==null || earnIn<0 || earnIn>14) return '';
   // A bare Hebrew Yod ("י") glued straight onto a digit — "1י" — reads as
@@ -3261,11 +3265,14 @@ function epsScore(eps, weight){ return clamp(((eps??-100)+100)/400,0,1)*weight; 
 // the whole score is what actually demotes it. null (nothing reported) is
 // unknown, not bad, so it is never penalised.
 function epsPenalty(eps){ return eps==null ? 1 : clamp(1-0.35*clamp(-eps,0,100)/100, 0.65, 1); }
+const EXT_MAX=10;
+const _extended=r=>r.ema20Ext!=null && r.ema20Ext>EXT_MAX;
+function extPenalty(r, scr){ return scr==='finviz' && _extended(r) ? 0.85 : 1; }
 function calcScore(r, scr='sepa'){
   // Commodities have no issuer and no EPS — scaling every row by the same
   // factor would just relabel a constant as a ranking signal.
   const raw=_calcScoreRaw(r, scr);
-  return scr==='commodities' ? raw : Math.round(raw*epsPenalty(r.eps));
+  return scr==='commodities' ? raw : Math.round(raw*epsPenalty(r.eps)*extPenalty(r, scr));
 }
 function _calcScoreRaw(r, scr='sepa'){
   if(scr==='growth'){
@@ -4543,6 +4550,7 @@ function applyFilters(universe, rsMap, opts={}){
       fromHighPct, fromLowPct:(close/lo-1)*100,
       rangePos:hi>lo?(close-lo)/(hi-lo):0.5, perfY, perf3, perf6, volD, volM, adrPct,
       perfW:d[C['Perf.W']],
+      ema20Ext:d[C.EMA20]>0?(close/d[C.EMA20]-1)*100:null,
       // One-sided, matching the qulla gate's `above()` helper (surfOk above and
       // _qullaExactOK): a stock trading below its EMA is breaking down, not
       // "close to it" in a good way, so a negative distance is Infinity, not
@@ -5107,6 +5115,14 @@ function renderTable(rows){
       const perfS=Math.round(Math.min(clamp(pf,0,150)/150,1)*20);
       const perfYS=sc-rsS-hiS-perfS;
       scTip='ציון מומנטום: '+(sc??'—')+'/100\nRS: '+rsS+'/40\nקרבה לשיא: '+hiS+'/20\nביצוע 3-6ח׳: '+perfS+'/20\nביצוע שנתי: '+perfYS+'/20';
+    } else if(r.scoreKind==='finviz'){
+      const p=penalty*extPenalty(r,'finviz');
+      const epsS=Math.round(epsScore(r.eps,30)*p);
+      const hiS=Math.round(clamp(1-Math.max(0,-r.fromHighPct)/25,0,1)*25*p);
+      const perfYS=Math.round(Math.min(clamp(r.perfY??0,0,300)/300,1)*20*p);
+      const rsS=Math.round(clamp(r.rs,0,99)/99*20*p);
+      const revS=sc-epsS-hiS-perfYS-rsS;
+      scTip='ציון מומנטום שנתי: '+(sc??'—')+'/100\nEPS: '+epsS+'/30\nקרבה לשיא: '+hiS+'/25\nביצוע שנתי: '+perfYS+'/20\nRS: '+rsS+'/20\nהכנסות: '+revS+'/5'+(_extended(r)?'\nמתוחה: הציון הופחת ב-15%':'');
     } else if(r.scoreKind==='power'){
       const rsS=Math.round(clamp(r.rs,0,99)/99*30*penalty);
       const hiS=Math.round(clamp((1-Math.max(0,-r.fromHighPct)/25),0,1)*15*penalty);
@@ -5162,7 +5178,7 @@ function renderTable(rows){
     return '<tr data-sym="'+r.sym+'" data-ticker="'+r.ticker+'" data-name="'+escHtml(r.name)+'" onclick="openChart(\''+r.sym+'\',\''+r.ticker+'\',\''+esc(r.name)+'\')" tabindex="-1">'
       +'<td><button class="star-btn '+(wl?'on':'off')+'" onclick="toggleWL(event,\''+r.ticker+'\')" aria-label="'+(wl?'הסר מרשימת מעקב':'הוסף לרשימת מעקב')+'" aria-pressed="'+wl+'">'+(wl?'★':'☆')+'</button>'
       +'</td>'
-      +'<td><div class="sym" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();copyTicker(event,\''+r.ticker+'\')}" onclick="copyTicker(event,\''+r.ticker+'\')" title="לחץ להעתקה"><span class="new-badge" style="'+(isNew?'':'display:none')+'">חדש</span>'+r.ticker+earnB+rangeBadgeHtml(r)+ttB+'</div><div class="cname" title="'+escHtml(r.name)+'">'+escHtml(r.name)+'</div>'+'</td>'
+      +'<td><div class="sym" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();copyTicker(event,\''+r.ticker+'\')}" onclick="copyTicker(event,\''+r.ticker+'\')" title="לחץ להעתקה"><span class="new-badge" style="'+(isNew?'':'display:none')+'">חדש</span>'+r.ticker+earnB+extBadgeHtml(r)+rangeBadgeHtml(r)+ttB+'</div><div class="cname" title="'+escHtml(r.name)+'">'+escHtml(r.name)+'</div>'+'</td>'
       +col('price',  '<td><span class="mn hi">$'+priceStr+'</span></td>')
       +col('score',  '<td>'+scEl+'</td>')
       +col('rs',     '<td>'+rsEl+'</td>')
@@ -5270,7 +5286,7 @@ function renderGallery(srcRows){
       +'</div></div>'
       +'<div class="gcard-badges">'
       +'<span class="gbadge" style="color:'+rsC+';background:'+rsBg+'" title="RS Rating '+(r.rs??'—')+'/99 — '+(activeScreener==='commodities'?'דירוג יחסי בתוך 12 הסחורות בלבד, לא מול השוק':'ביצוע יחסי מול השוק')+'"><span class="gb-lbl">RS</span> <b>'+(r.rs??'—')+'</b></span>'+sectorBadgeHtml(r.sector,true)+'</div></div>'
-      +'<div class="gcard-tags">'+viaB+rangeBadgeHtml(r)+earnB+ttB+'</div>'
+      +'<div class="gcard-tags">'+viaB+rangeBadgeHtml(r)+earnB+extBadgeHtml(r)+ttB+'</div>'
       +'<div class="gcard-chart tv-lazy" data-sym="'+r.sym+'" data-ticker="'+r.ticker+'" onclick="event.stopPropagation()" onpointerdown="event.stopPropagation()"><div style="height:100%;display:flex;align-items:center;justify-content:center;opacity:0.25"><span class="spinner"></span></div></div>'
       +'<div class="gcard-stats">'
       +stat('ביצ׳ שנה', r.perfY, 'שינוי מחיר ב-12 חודשים')

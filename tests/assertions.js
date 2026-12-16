@@ -1452,6 +1452,37 @@
     sectorStrengthMap = prevMap; activeScreener = prevScr;
   }
 
+  // ── extended above the 20-day mean: a tag everywhere, a score cut only in finviz ──
+  {
+    const base = { close: 100, SMA50: 80, SMA150: 75, SMA200: 70, price_52_week_high: 101, price_52_week_low: 40,
+      market_cap_basic: 5e9, average_volume_10d_calc: 1e7, volume: 1e7, 'Perf.Y': 120, 'Perf.3M': 30, 'Perf.6M': 60, ADR: 4,
+      earnings_release_next_date: 0, sector: 'Technology Services', description: 'x', exchange: 'NASDAQ' };
+    const rowFor = ema => applyFilters([mkStock('T:X', { ...base, name: 'X', EMA20: ema })], { 'T:X': 90 },
+      { skipFund: true, forceTickers: new Set(['X']) })[0];
+    const far = rowFor(85), near = rowFor(95), edge = rowFor(100 / 1.099), none = rowFor(null);
+    setScreener('finviz', true);
+    check('extended: more than 10% above EMA20 carries the tag', extBadgeHtml(far).includes('מתוחה') && extBadgeHtml(far).includes('18%'), extBadgeHtml(far));
+    check('extended: 5% and 9.9% above, or no EMA20, carry no tag', [near, edge, none].every(r => extBadgeHtml(r) === ''));
+    const f = { ...far, eps: 10 }, g = { ...near, eps: 10 };
+    check('extended: finviz takes 15% off the score', calcScore(f, 'finviz') === Math.round(calcScore(g, 'finviz') * 0.85),
+      calcScore(f, 'finviz') + ' vs ' + calcScore(g, 'finviz'));
+    for (const k of ['sepa', 'power', 'vcp', 'qulla', 'winners', 'growth', 'cleanbase'])
+      check('extended: ' + k + ' keeps its score', calcScore({ ...f, emaDist: 1 }, k) === calcScore({ ...f, emaDist: 1, ema20Ext: 5 }, k));
+    const keep = results, keepMode = mode;
+    results = [{ ...f, score: calcScore(f, 'finviz'), scoreKind: 'finviz' }]; mode = 'screen';
+    renderTable();
+    const cell = $('tableView').querySelector('.score-cell'), tip = cell?.title || '';
+    const parts = [...tip.matchAll(/: (-?\d+)\/(\d+)/g)].slice(1).map(m => +m[1]);
+    check('extended: the table row shows the tag', $('tableView').textContent.includes('מתוחה'));
+    check('finviz score tooltip: its own weights, summing to the score', tip.includes('/30') && tip.includes('15%')
+      && parts.length === 5 && parts.every(v => v >= 0) && parts.reduce((x, y) => x + y, 0) === results[0].score, tip);
+    results = keep; mode = keepMode;
+    setScreener('commodities', true);
+    check('extended: commodities carry no tag', extBadgeHtml(far) === '');
+    check('extended: the gallery card draws the tag too', /extBadgeHtml\(r\)/.test(renderGallery.toString()));
+    setScreener('sepa', true);
+  }
+
   // ── buyout targets pinned under the offer price ──
   {
     const base = { close: 100, SMA50: 95, SMA150: 90, SMA200: 85, price_52_week_high: 101, price_52_week_low: 40,
