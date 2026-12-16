@@ -1528,7 +1528,7 @@
       check('score colour: under five results the fixed 80/60 scale applies', colours().length === 4 && colours().every(c => c === grey), JSON.stringify(colours()));
       allResults = keepAll; colVis.score = keepCol; sortKey = keepKey; sortDir = keepDir;
     }
-    for (const k of ['sepa', 'power', 'vcp', 'cleanbase', 'qulla', 'finviz', 'winners', 'growth', 'commodities']) {
+    for (const k of ['sepa', 'power', 'vcp', 'cleanbase', 'stage2', 'qulla', 'finviz', 'winners', 'growth', 'commodities']) {
       setScreener(k, true);
       _dataGen++; results = [{ ...common, scoreKind: k, score: 60 }]; renderTable();
       const head = [...$('tableView').querySelectorAll('th, th [title]')].map(e => e.title).find(x => x && x.includes('0–100')) || '';
@@ -1540,6 +1540,62 @@
     check('header: saved results on open collapse the criteria panel', [...document.scripts].some(x => /if\(loadResultsCache\(\)\)\{ \$\('filterPanel'\)\.classList\.remove\('open'\)/.test(x.textContent)));
     check('header: the sector strip and the performance panel share one row', $('sectorStrength').parentElement === $('perfPanel').parentElement
       && getComputedStyle($('perfPanel').parentElement).display === 'flex');
+  }
+
+  // ── stage2 ("מעבר לשלב 2"): Weinstein's turn out of an O'Neil base ──
+  {
+    const flat = 170, o = { baseWeeks: 7, depthMax: 35, volMin: 1.4, within: 10, above: 5, below: 5 };
+    const build = ({ drift = 0, at = 95, early = at, depth = 10, rest = 45, last = [], tailVol = 1000 } = {}) => {
+      const cs = [];
+      for (let i = 0; i < flat; i++) cs.push((i < 110 ? early : at) * (1 + drift * (i - flat)));
+      cs.push(100);
+      for (let i = 1; i <= rest; i++) cs.push(i === 5 ? 100 * (1 - depth / 100) : 97);
+      const out = cs.map((c, i) => ({ t: 1.6e9 + i * 86400, o: c, h: c * 1.001, l: c * 0.999, c, v: 1000 }));
+      last.forEach(([c, v = tailVol]) => out.push({ t: out.at(-1).t + 86400, o: c, h: c * 1.001, l: c * 0.999, c, v }));
+      return out;
+    };
+    const hit = build({ last: [[103, 2000]] }), g = _stage2(hit, o);
+    check('stage2: a close through a 9-week base on double volume is a breakout', g?.kind === 'break' && Math.abs(g.pivot - 100.1) < 0.01 && g.weeks === 9 && Math.abs(g.volX - 2) < 0.01, JSON.stringify(g));
+    check('stage2: the same close on ordinary volume is not', _stage2(build({ last: [[103, 1100]] }), o) === null);
+    check('stage2: still under the pivot reads as approaching', _stage2(build(), o)?.kind === 'near');
+    check('stage2: 4% under the pivot is approaching', _stage2(build({ at: 90, last: [[96.1]] }), o)?.kind === 'near');
+    check('stage2: more than 5% under the pivot is not approaching', _stage2(build({ at: 90, last: [[94.9]] }), o) === null);
+    check('stage2: more than 5% over the pivot is out of the buy range', _stage2(build({ last: [[103, 2000], [108]] }), o) === null);
+    check('stage2: back under the pivot after the breakout is out', _stage2(build({ last: [[103, 2000], [99]] }), o) === null);
+    const held = n => _stage2(build({ last: [[103, 2000], ...Array.from({ length: n }, () => [102])] }), o);
+    check('stage2: a breakout counts for 10 sessions and then drops off', held(9)?.kind === 'break' && held(10) === null);
+    check('stage2: a base shorter than 7 weeks is rejected', _stage2(build({ rest: 30, last: [[103, 2000]] }), o) === null);
+    check('stage2: a base deeper than 35% is rejected', _stage2(build({ depth: 40, last: [[103, 2000]] }), o) === null);
+    check('stage2: a 150-day average already climbing is not a transition', _stage2(build({ drift: 0.002, last: [[103, 2000]] }), o) === null);
+    check('stage2: a 150-day average still falling is rejected', _stage2(build({ early: 110, last: [[103, 2000]] }), o) === null);
+    check('stage2: too little history is unknown, not a pass', _stage2(build().slice(-190), o) === null && _stage2(build().slice(-191), o)?.kind === 'near');
+    setScreener('stage2', true);
+    const d = SCREENER_DEFAULTS.stage2;
+    check('stage2: the panel opens on the approved thresholds', [num('s2BaseWeeks'), num('s2DepthMax'), num('s2VolMin'), num('s2Within'), num('s2Above'), num('s2Below')].join() === '7,35,1.4,10,5,5');
+    check('stage2: only its own fields and the base filters show', [...document.querySelectorAll('#filterPanel .filter-section:first-child .field')].filter(e => getComputedStyle(e).display !== 'none')
+      .every(e => e.classList.contains('f-stage2') || e.classList.contains('f-base')));
+    setScreener('vcp', true);
+    check('stage2: its fields stay hidden in the other screeners', getComputedStyle($('s2VolMin').closest('.field')).display === 'none');
+    setScreener('stage2', true);
+    const base = { close: 100, SMA150: 95, price_52_week_high: 105, price_52_week_low: 60, market_cap_basic: 5e9, average_volume_10d_calc: 1e6, volume: 1e6, description: 'x', exchange: 'NASDAQ' };
+    const uni = [mkStock('S:UP', { ...base, name: 'UP' }), mkStock('S:DOWN', { ...base, name: 'DOWN', SMA150: 105 }), mkStock('S:DEAL', { ...base, name: 'DEAL', ADR: 0.4 })];
+    check('stage2 coarse pass: above the 150-day average, no buyout targets', eqSet(tickers(applyFilters(uni, {})), ['UP']));
+    const row = { rs: 70, eps: 20, rev: 10, stage2: g };
+    check('stage2 score: a confirmed breakout outranks the same stock still waiting', calcScore(row, 'stage2') > calcScore({ ...row, stage2: { ...g, kind: 'near', volX: null } }, 'stage2'));
+    check('stage2 badge: names the breakout date or the wait', /פרצה <bdi>\d\d\/\d\d/.test(stage2BadgeHtml({ stage2: g })) && stage2BadgeHtml({ stage2: { ...g, kind: 'near' } }).includes('לקראת פריצה') && stage2BadgeHtml({}) === '');
+    check('overlap badge: names the other screeners and ignores unknown keys', alsoBadgeHtml({ also: ['finviz', '<b>'] }).includes('גם ב: מומנטום שנתי<') && alsoBadgeHtml({ also: [] }) === '');
+    check('pivot colour: 4% over is inside the stage2 buy range, extended elsewhere', !pivotHtml({ pivot: 100, distToPivot: 4, buyMax: 5 }).includes('--red') && pivotHtml({ pivot: 100, distToPivot: 4 }).includes('--red'));
+    const rows = [{ ticker: 'FV' }, { ticker: 'NONE' }];
+    const fv = { ...base, SMA50: 98, SMA200: 90, 'Perf.Y': 50, average_volume_90d_calc: 1e6 };
+    const keepVal = _valBars.get('FV'), keepNone = _valBars.get('NONE');
+    const stub = { bars: hit, t: Date.now(), key: _closedSessionKey(Date.now()) };
+    _valBars.set('FV', stub); _valBars.set('NONE', stub); const keepSpy = _valBars.get('SPY'); _valBars.set('SPY', stub);
+    const keepFetch = window.fetch; window.fetch = async () => ({ ok: false, json: async () => ({}) });
+    await _tagAlsoIn(rows, [mkStock('S:FV', { ...fv, name: 'FV' }), mkStock('S:NONE', { ...fv, name: 'NONE', 'Perf.Y': 5 })], {});
+    window.fetch = keepFetch;
+    for (const [k, v] of [['FV', keepVal], ['NONE', keepNone], ['SPY', keepSpy]]) v ? _valBars.set(k, v) : _valBars.delete(k);
+    check('overlap: each result is tagged with the screeners it really passes', rows[0].also.join() === 'finviz' && rows[1].also.length === 0 && _asScreener === null, JSON.stringify(rows));
+    setScreener('sepa', true);
   }
 
   // ── buyout targets pinned under the offer price ──
