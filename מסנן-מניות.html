@@ -268,7 +268,7 @@ body {
 .filter-title { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: var(--text2); }
 .filter-title::before { content: ''; width: 3px; height: 11px; border-radius: 1px; background: var(--accent2); flex-shrink: 0; }
 .filter-sub { font-size: 11px; color: var(--text3); }
-.filter-arrow { margin-right: auto; color: var(--text3); font-size: 11px; transition: transform 0.2s; }
+.filter-arrow { color: var(--text3); font-size: 11px; transition: transform 0.2s; }
 .filter-panel.open .filter-arrow { transform: rotate(180deg); }
 .filter-body {
   max-height: 0; overflow: hidden; padding: 0 20px;
@@ -1079,8 +1079,8 @@ body:has(#resultsPanel[style*="display: block"]) #filterPanel:not(.open) .filter
   <div class="filter-panel open" id="filterPanel">
     <div class="filter-header" role="button" tabindex="0" aria-expanded="true" aria-controls="filterPanel" onclick="_toggleFilterPanel(this)" onkeydown="if((event.key==='Enter'||event.key===' ')&&event.target===this){event.preventDefault();_toggleFilterPanel(this)}">
       <span class="filter-title">קריטריוני סינון</span>
-      <span class="filter-sub" id="filterSub">Trend Template + SEPA</span>
       <span class="filter-arrow">&#9660;</span>
+      <span class="filter-sub" id="filterSub">Trend Template + SEPA</span>
     </div>
       <div class="screeners">
         <span class="preset-label">מסנן:</span>

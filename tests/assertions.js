@@ -1687,6 +1687,11 @@
     host.remove();
   }
 
+  {
+    const t = document.querySelector('.filter-title').getBoundingClientRect(), a = document.querySelector('.filter-arrow').getBoundingClientRect();
+    check('filter header: the arrow sits right beside the title', a.width > 0 && t.left - a.right >= 0 && t.left - a.right <= 16, 'gap ' + (t.left - a.right));
+  }
+
   setScreener('sepa', true); // restore
   return R;
 })()
