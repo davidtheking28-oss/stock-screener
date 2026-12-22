@@ -177,6 +177,19 @@
     _estMem = {};
   }
 
+  {
+    setScreener('sepa', true); $('useFund').checked = true;
+    const sb = { close: 100, SMA50: 90, SMA150: 80, SMA200: 70, price_52_week_high: 105, price_52_week_low: 40, 'Perf.6M': 30, 'Perf.Y': 60,
+      market_cap_basic: 5e9, average_volume_10d_calc: 1e6, volume: 1e6, description: 'x', exchange: 'NASDAQ', sector: 'Technology Services',
+      earnings_per_share_diluted_yoy_growth_fq: 60, total_revenue_yoy_growth_fq: 30, return_on_equity_fq: 30, net_margin: 10,
+      earnings_per_share_diluted_ttm: 2, earnings_per_share_forecast_next_fy: 3 };
+    const smk = (n, o) => mkStock('S:' + n, { ...sb, name: n, ...o });
+    const suni = [smk('OK', {}), smk('NOEPS', { earnings_per_share_diluted_yoy_growth_fq: null }), smk('WEAK', { earnings_per_share_diluted_yoy_growth_fq: 10 })];
+    const srs = { 'S:OK': 90, 'S:NOEPS': 90, 'S:WEAK': 90 };
+    check('applyFilters sepa: EPS growth that cannot be computed is unknown, a weak one still fails', eqSet(tickers(applyFilters(suni, srs)), ['OK', 'NOEPS']), 'got ' + JSON.stringify(tickers(applyFilters(suni, srs))));
+    check('applyFilters sepa: cleanbase keeps the strict rule for its SEPA source', eqSet(tickers(applyFilters(suni, srs, { cleanbaseSource: true })), ['OK']), 'got ' + JSON.stringify(tickers(applyFilters(suni, srs, { cleanbaseSource: true }))));
+  }
+
   // ── applyFilters: finviz ("מומנטום שנתי") enforces "near the high" ──
   // The screen's own name/subtitle promise it, but nothing did until now —
   // fromHighPct only fed the score, never membership, so a stock could pass

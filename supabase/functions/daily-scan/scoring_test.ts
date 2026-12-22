@@ -69,6 +69,13 @@ Deno.test('SEPA gate: a row passing every criterion is included', () => {
   assertEquals(out[0].sym, 'A');
 });
 
+Deno.test('SEPA gate: EPS growth the source cannot compute is unknown, a computed weak one still fails', () => {
+  const noEps = applyClassicSEPA([row('A', { earnings_per_share_diluted_yoy_growth_fq: null })], { A: 80 });
+  assertEquals(noEps.length, 1);
+  const weak = applyClassicSEPA([row('B', { earnings_per_share_diluted_yoy_growth_fq: 10 })], { B: 80 });
+  assertEquals(weak.length, 0);
+});
+
 Deno.test('SEPA gate: a name pinned under a buyout price is excluded, a calm one is kept', () => {
   const out = applyClassicSEPA([row('DEAL', { ADR: 0.36 }), row('CALM', { ADR: 1.1 })], { DEAL: 80, CALM: 80 });
   assertEquals(out.map((r) => r.sym), ['CALM']);

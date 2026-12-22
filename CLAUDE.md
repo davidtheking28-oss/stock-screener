@@ -241,3 +241,11 @@ failing. Live names 60 -> about 75; thresholds untouched (loosening them mostly
 adds names below the 200-day). cleanbase's growth source keeps the strict rule
 (`opts.cleanbaseSource`), so "בסיס נקי" is unchanged. No historical replay: old
 fundamentals are not stored.
+
+## SEPA: uncomputable EPS growth is unknown (2026-12-22)
+
+Approved. 100 names pass the Trend Template, 5 survive the fundamentals; 10 of the
+100 had no EPS growth (loss a year ago), and 2 of those (HNGE, ETON) pass every
+other gate. A missing EPS growth no longer fails the EPS gate (a computed weak
+one still does); mirrored in daily-scan `applyClassicSEPA`. cleanbase's SEPA
+source stays strict via `opts.cleanbaseSource`. Revenue and ROE still need data.

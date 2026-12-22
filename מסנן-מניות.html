@@ -4690,7 +4690,9 @@ function applyFilters(universe, rsMap, opts={}){
       const t5=close>s50, t6=close>=lo*(1+flPct), t7=close>=hi*(1-fhPct), t8=rs>=rsMin;
       checks={t1,t2,t3,t4,t5,t6,t7,t8};
       pass=[t1,t2,t3,t4,t5,t6,t7,t8].every(Boolean);
-      if(pass && useFund && (eps==null||eps<epsMin||rev==null||rev<revMin||roe==null||roe<roeMin)) pass=false;
+      // EPS growth the data source cannot compute (a loss a year ago) is unknown,
+      // not failing, like the growth screener. cleanbase's SEPA source stays strict.
+      if(pass && useFund && ((eps==null ? opts.cleanbaseSource : eps<epsMin)||rev==null||rev<revMin||roe==null||roe<roeMin)) pass=false;
       if(pass && reqEpsAccel && !(epsQoq!=null && epsQoq>=0)) pass=false;
       if(pass && reqRevAccel && !(revQoq!=null && revQoq>=0)) pass=false;
       if(pass && reqProfit && (nm==null||nm<=0)) pass=false;

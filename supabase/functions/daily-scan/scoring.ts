@@ -102,7 +102,7 @@ export function applyClassicSEPA(universe: Row[], rsMap: Record<string, number>)
       && (perf6 != null && perf6 > 0)
       && close > s50 && close >= lo * (1 + FILTERS.fromLow) && close >= hi * (1 - FILTERS.fromHigh)
       && rs >= FILTERS.rsMin
-      && eps != null && eps >= FILTERS.epsMin && rev != null && rev >= FILTERS.revMin
+      && (eps == null || eps >= FILTERS.epsMin) && rev != null && rev >= FILTERS.revMin
       && roe != null && roe >= FILTERS.roeMin && nm != null && nm > 0
       && epsQoq != null && epsQoq >= 0
       && revQoq != null && revQoq >= 0
