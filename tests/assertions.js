@@ -1574,12 +1574,12 @@
     const greenIn = el => [...el.querySelectorAll('*')].filter(e => e.textContent.trim() && !e.children.length && getComputedStyle(e).color === green && getComputedStyle(e).display !== 'none' && !e.closest('.score-cell')).map(e => e.textContent);
     setScreener('sepa', true);
     results = [{ ...common, scoreKind: 'sepa', score: 85 }]; renderTable();
-    check('colour: a strong row keeps green for the score and the RS rating only', greenIn($('tableView')).join() === '92'
+    check('colour: a strong row is green on the score, the RS rating and the positive figures', greenIn($('tableView')).join() === '92,80.0%,40.0%,30.0%'
       && getComputedStyle($('tableView').querySelector('.score-val')).color === green, JSON.stringify(greenIn($('tableView'))));
     _dataGen++; results = [{ ...common, eps: -20, scoreKind: 'sepa', score: 85 }]; renderTable();
     check('colour: a negative figure still reads red', [...$('tableView').querySelectorAll('.neg')].some(e => getComputedStyle(e).color === probe('var(--red)')));
     renderGallery();
-    check('colour: in the gallery only the RS rating is green', greenIn($('galleryView')).join() === 'RS,92', JSON.stringify(greenIn($('galleryView'))));
+    check('colour: in the gallery the positive figures are green next to the RS rating', greenIn($('galleryView')).join() === 'RS,92,▲,-3.0%', JSON.stringify(greenIn($('galleryView'))));
     {
       const keepAll = allResults, colours = () => [...$('tableView').querySelectorAll('.score-val')].map(e => getComputedStyle(e).color);
       const yellow = probe('var(--yellow)'), grey = probe('var(--text3)'), keepCol = colVis.score, keepKey = sortKey, keepDir = sortDir;
@@ -1702,6 +1702,17 @@
   {
     const t = document.querySelector('.filter-title').getBoundingClientRect(), a = document.querySelector('.filter-arrow').getBoundingClientRect();
     check('filter header: the arrow sits right beside the title', a.width > 0 && t.left - a.right >= 0 && t.left - a.right <= 16, 'gap ' + (t.left - a.right));
+  }
+
+  {
+    const host = document.createElement('div');
+    host.id = 'tableView';
+    host.innerHTML = '<span class="mn pos">+5%</span><span class="mn neg">-5%</span>';
+    document.body.appendChild(host);
+    const [up, dn] = host.querySelectorAll('.mn').values();
+    const gc = getComputedStyle(up).color, rc = getComputedStyle(dn).color;
+    check('results table: positive figures are green and negative red', gc !== getComputedStyle(document.body).color && gc !== rc, gc + ' / ' + rc);
+    host.remove();
   }
 
   setScreener('sepa', true); // restore
