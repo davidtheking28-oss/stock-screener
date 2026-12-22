@@ -230,3 +230,14 @@ breakouts in names up 100%+ on the year: listed the day before 57 -> 183, list
 about 2.3x longer, 20-session return vs SPY -6.6% -> -4.1% (no proven edge).
 The volume gate reads one session, so at 1x a name left the list on the day it
 broke out. The fields still accept the old 1 / 1.
+
+## Growth: one-off quarters and missing gross margin (2026-12-22)
+
+Approved change away from the Finviz original. A reported quarterly EPS that
+fails the gate passes anyway when analysts' current-year growth (`_estMem` y0)
+is at least `epsQoqMin`; the `estCoarse` pre-pass lets those names through so
+their estimates load. A missing gross margin (banks, insurers) is unknown, not
+failing. Live names 60 -> about 75; thresholds untouched (loosening them mostly
+adds names below the 200-day). cleanbase's growth source keeps the strict rule
+(`opts.cleanbaseSource`), so "בסיס נקי" is unchanged. No historical replay: old
+fundamentals are not stored.

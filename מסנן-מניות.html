@@ -2739,7 +2739,7 @@ async function _cleanbaseUniverse(universe, rsMap, signal){
   const pendings=[];
   for(const s of CLEANBASE_SOURCES){
     _asScreener=s;
-    try{ pendings.push(validateExact(applyFilters(universe, rsMap).filter(keep), s, null, signal, true).then(rows=>({s,rows}))); }
+    try{ pendings.push(validateExact(applyFilters(universe, rsMap, {cleanbaseSource:true}).filter(keep), s, null, signal, true).then(rows=>({s,rows}))); }
     finally{ _asScreener=null; }
   }
   const byT=new Map();
@@ -4572,7 +4572,14 @@ function applyFilters(universe, rsMap, opts={}){
       const epsQMin=num('epsQoqMin'), revQMin=num('revQoqMin'), epsYrMin=num('epsYrMin'), epsNextMin=num('epsNextMin'), gmMin=num('gmMin');
       const epsFy=d[C.earnings_per_share_diluted_fy], gm=d[C.gross_margin];
       const epsFyGrowth=(epsFy!=null && epsFy>0 && epsFwdFy!=null) ? (epsFwdFy/epsFy-1)*100 : null;
-      const epsOk=eps==null || eps>=epsQMin;
+      // The reported quarter carries one-off accounting charges (MRVL -66% while
+      // analysts see +53% this year), so a failing quarter is rescued by the
+      // analysts' growth for the current year. A missing gross margin (banks,
+      // insurers) is unknown, not failing. cleanbase's growth source keeps the
+      // strict rule: its list was promised unchanged.
+      const lenient=!opts.cleanbaseSource;
+      const estNow=_estMem[d[C.name]];
+      const epsOk=eps==null || eps>=epsQMin || (lenient && (opts.estCoarse || (estNow&&estNow.y0!=null && estNow.y0>=epsQMin)));
       const revOk=rev!=null && rev>=revQMin;
       // Analyst estimates (Yahoo, via the estimates function) are Finviz's own
       // definition of both year gates; the TradingView figure above only stands in
@@ -4582,7 +4589,7 @@ function applyFilters(universe, rsMap, opts={}){
       const yrG=est&&est.y0!=null ? est.y0 : epsFyGrowth, nextG=est&&est.y1!=null ? est.y1 : epsFyGrowth;
       const yrOk=opts.estCoarse || epsYrMin<=-100 || (yrG!=null && yrG>epsYrMin);
       const nextOk=opts.estCoarse || epsNextMin<=-100 || (nextG!=null && nextG>=epsNextMin);
-      const gmOk=gmMin<=-100 || (gm!=null && gm>=gmMin);
+      const gmOk=gmMin<=-100 || (gm==null ? lenient : gm>=gmMin);
       checks={epsOk,revOk,yrOk,nextOk,gmOk};
       pass=epsOk&&revOk&&yrOk&&nextOk&&gmOk;
     } else if(scr==='power'){

@@ -153,7 +153,7 @@
       mk('LOWMC', { market_cap_basic: 1e9 }),
     ];
     const out = tickers(applyFilters(uni, {}));
-    check('applyFilters growth: all seven Finviz conditions, any sector', eqSet(out, ['GROWA', 'UTIL', 'NOEPS']), 'got ' + JSON.stringify(out));
+    check('applyFilters growth: all seven Finviz conditions, any sector, a missing gross margin is unknown not failing', eqSet(out, ['GROWA', 'UTIL', 'NOEPS', 'NOGM']), 'got ' + JSON.stringify(out));
     _estMem = { ESTUP: { y0: 40, y1: 35 }, ESTDOWN: { y0: 40, y1: 10 }, ESTLOSS: { y0: -3, y1: 50 } };
     const uni2 = [
       mk('ESTUP', { earnings_per_share_forecast_next_fy: 2.1 }),
@@ -165,6 +165,15 @@
     check('applyFilters growth: analyst estimates decide both year gates, TradingView only stands in when they are missing', eqSet(out2, ['ESTUP']), 'got ' + JSON.stringify(out2));
     const coarse = tickers(applyFilters(uni2, {}, { estCoarse: true }));
     check('applyFilters growth: the estimate pre-pass keeps every name that passes the other gates', eqSet(coarse, ['ESTUP', 'ESTDOWN', 'ESTLOSS', 'NOEST']), 'got ' + JSON.stringify(coarse));
+    _estMem = { ONEOFF: { y0: 53, y1: 40 }, WEAKYR: { y0: 10, y1: 40 } };
+    const uni3 = [
+      mk('ONEOFF', { earnings_per_share_diluted_yoy_growth_fq: -66 }),
+      mk('WEAKYR', { earnings_per_share_diluted_yoy_growth_fq: -66 }),
+    ];
+    const out3 = tickers(applyFilters(uni3, {}));
+    check('applyFilters growth: a failing reported quarter passes when analysts see 25%+ growth this year', eqSet(out3, ['ONEOFF']), 'got ' + JSON.stringify(out3));
+    const strict = tickers(applyFilters(uni3.concat([mk('NOGM2', { gross_margin: null })]), {}, { cleanbaseSource: true }));
+    check('applyFilters growth: cleanbase keeps the strict rule for its growth source', strict.length === 0, 'got ' + JSON.stringify(strict));
     _estMem = {};
   }
 
