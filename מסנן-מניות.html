@@ -1228,6 +1228,7 @@ body:has(#resultsPanel[style*="display: block"]) #filterPanel:not(.open) .filter
         <span id="scanTime"></span><button class="btn-rescan" id="watchRefreshBtn" onclick="refreshWatchlist()" style="display:none">רענן נתוני מעקב</button>
         <button class="btn-rescan" id="scanBtn" onclick="if(mode==='watch')setMode('screen');scan(true)" style="display:none">&#8635; סרוק שנית</button>
       </div>
+      <label id="emailOptRow" style="display:none;align-items:center;gap:8px;font-size:12px;color:var(--text2);margin:6px 0;cursor:pointer"><input type="checkbox" id="emailOptIn" onchange="setEmailOpt(this.checked)"> שלחו לי בדוא״ל את סיכום הסריקה הלילית. ההסכמה אופציונלית וניתן להסירה בכל עת, כאן או בקישור שבכל הודעה.</label>
       <div id="sectorWrap"></div>
       <div class="results-controls">
         <div class="view-tabs">
@@ -1751,7 +1752,31 @@ function _setCurrentUser(user){
   }
   _currentUser=user;
   _updateWlSyncStatus();
+  refreshEmailOpt();
 }
+const EMAIL_OPT_TEXT='שלחו לי בדוא״ל את סיכום הסריקה הלילית. ההסכמה אופציונלית וניתן להסירה בכל עת, כאן או בקישור שבכל הודעה.';
+async function refreshEmailOpt(){
+  const row=$('emailOptRow'); if(!row) return;
+  const acct=_accountContext();
+  if(!acct||!_sb){ row.style.display='none'; return; }
+  const {data,error}=await _sb.from('screener_email_consent').select('opted_in').eq('user_id',acct.userId).maybeSingle();
+  if(!_accountCurrent(acct)||error) return;
+  $('emailOptIn').checked=!!(data&&data.opted_in);
+  row.style.display='flex';
+}
+async function setEmailOpt(on){
+  const acct=_accountContext(); if(!acct||!_sb) return;
+  const row={user_id:acct.userId,opted_in:on};
+  if(on){ row.method='screener-checkbox'; row.consent_text=EMAIL_OPT_TEXT; }
+  const {error}=await _sb.from('screener_email_consent').upsert(row);
+  if(!_accountCurrent(acct)) return;
+  if(error){ $('emailOptIn').checked=!on; toast('השמירה נכשלה, נסו שוב'); return; }
+  toast(on?'נרשמת לקבלת הסיכום הלילי':'הוסרת מרשימת הדיוור');
+}
+(function(){
+  const u=new URLSearchParams(location.search).get('unsub');
+  if(u) setTimeout(()=>toast(u==='ok'?'הוסרת מרשימת הדיוור':'ההסרה נכשלה, הקישור אינו תקף'),800);
+})();
 // These three parse at script top level. One corrupted value used to throw here
 // and kill everything after it — prefs, cached results, auth, scroll handlers.
 const _lsJSON = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; } catch(e) { return fb; } };

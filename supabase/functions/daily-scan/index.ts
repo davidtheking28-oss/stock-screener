@@ -4,6 +4,7 @@ import { approachingPivot, Bar } from './pivot.ts';
 import { newEntries, forwardReturns } from './entries.ts';
 import { warmChunks, WARM_PREFIX } from './warm.ts';
 import { WARM_BODIES } from '../scan-universe/request_policy.ts';
+import { selectRecipients, unsubscribeUrl, ConsentRow } from '../_shared/email_consent.ts';
 import { buildPivotAlert, nearItems, SCREENER_TITLES, SCREENER_ORDER, NearPivot } from './alert.ts';
 
 const SB_URL = Deno.env.get('SUPABASE_URL') || '';
@@ -192,24 +193,11 @@ async function sendEmails(scanDate: string, entries: string[], exits: string[], 
   const allUsers: { id: string; email: string }[] = ((await usersRes.json()).users || []).filter((u: { email?: string }) => u.email);
   const wlRes = await sb('/rest/v1/screener_watchlist?select=user_id,ticker');
   const wlRows: { user_id: string; ticker: string }[] = wlRes.ok ? await wlRes.json() : [];
-  // auth.users is shared across every app on this Supabase project (this
-  // screener AND the sibling trading-journal), so mailing every signed-in
-  // user sent nightly SEPA scan results to journal-only accounts that never
-  // opened the screener. Scope to users with an actual screener footprint —
-  // any row in a screener-specific table proves real usage, so this is a
-  // fact check, not a preference call. wlRows is already fetched above.
-  const [prefsRes, histRes, visitRes] = await Promise.all([
-    sb('/rest/v1/screener_prefs?select=user_id'),
-    sb('/rest/v1/screener_history?select=user_id'),
-    sb('/rest/v1/screener_type_visits?select=user_id'),
-  ]);
-  const screenerUserIds = new Set<string>([
-    ...wlRows.map(w => w.user_id),
-    ...(prefsRes.ok ? (await prefsRes.json()) as { user_id: string }[] : []).map(r => r.user_id),
-    ...(histRes.ok ? (await histRes.json()) as { user_id: string }[] : []).map(r => r.user_id),
-    ...(visitRes.ok ? (await visitRes.json()) as { user_id: string }[] : []).map(r => r.user_id),
-  ]);
-  const users = allUsers.filter(u => screenerUserIds.has(u.id));
+  // Mail goes only to accounts that ticked the opt-in box (screener_email_consent).
+  // auth.users is shared with the journal, and a screener footprint is not consent.
+  const consentRes = await sb('/rest/v1/screener_email_consent?select=user_id,opted_in,unsub_token&opted_in=eq.true');
+  if (!consentRes.ok) return { sent: 0, reason: 'consent ' + consentRes.status };
+  const users = selectRecipients(allUsers, (await consentRes.json()) as ConsentRow[]);
   const top = results.slice(0, 10);
   const userIds = new Set(users.map(u => u.id));
   const wlTickers = [...new Set(wlRows.filter(w => userIds.has(w.user_id)).map(w => w.ticker))];
@@ -242,11 +230,12 @@ ${wlEnt.length || wlEx.length ? `<div style="background:#fff8e6;border:1px solid
 ${top.map(r => `<tr><td style="padding:6px;border-top:1px solid #edf1f7"><b>${r.t}</b></td><td style="padding:6px;border-top:1px solid #edf1f7;text-align:center">${r.sc}</td><td style="padding:6px;border-top:1px solid #edf1f7;text-align:center">${r.rs}</td><td style="padding:6px;border-top:1px solid #edf1f7;text-align:center">$${r.c.toFixed(2)}</td></tr>`).join('')}
 </table>
 <p style="color:#8b99b0;font-size:11px;margin-top:20px">Minervini SEPA classic · davidtheking28-oss.github.io</p>
+<p style="color:#8b99b0;font-size:11px;margin-top:8px">קיבלת הודעה זו כי הסכמת לקבל את סיכום הסריקה הלילית. <a href="${unsubscribeUrl(SB_URL, u.token)}">להסרה מרשימת הדיוור לחצו כאן</a>.</p>
 </div></body></html>`;
     const er = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + RESEND_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: RESEND_FROM, to: [u.email], subject: `SEPA ${scanDate}: ${entries.length} נכנסו · ${exits.length} יצאו`, html }),
+      body: JSON.stringify({ from: RESEND_FROM, to: [u.email], headers: { 'List-Unsubscribe': `<${unsubscribeUrl(SB_URL, u.token)}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }, subject: `SEPA ${scanDate}: ${entries.length} נכנסו · ${exits.length} יצאו`, html }),
     });
     if (er.ok) sent++;
   }
