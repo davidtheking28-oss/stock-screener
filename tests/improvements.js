@@ -122,6 +122,7 @@
       check('login email field has usable height',parseFloat(getComputedStyle(document.querySelector('#authEmail')).minHeight)>=40);
       check('email opt-in box exists, is unchecked and hidden when signed out',!!document.querySelector('#emailOptIn')&&document.querySelector('#emailOptIn').checked===false&&getComputedStyle(document.querySelector('#emailOptRow')).display==='none');
       check('email opt-in text says it is optional and removable',document.querySelector('#emailOptRow').textContent.includes('אופציונלית')&&document.querySelector('#emailOptRow').textContent.includes('להסירה'));
+      check('footer links to the privacy policy',!!document.querySelector('footer a[href$="/trading-journal/privacy.html"]'));
 
   return checks;
 })()
