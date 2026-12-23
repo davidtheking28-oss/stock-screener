@@ -249,3 +249,6 @@ Approved. 100 names pass the Trend Template, 5 survive the fundamentals; 10 of t
 other gate. A missing EPS growth no longer fails the EPS gate (a computed weak
 one still does); mirrored in daily-scan `applyClassicSEPA`. cleanbase's SEPA
 source stays strict via `opts.cleanbaseSource`. Revenue and ROE still need data.
+
+## Table fits mid-size windows (2026-12-23)
+Between 681px and 1159px the table (1078px natural width) was wider than its container, and since `.table-wrap` stays `overflow-x: visible` above 680px (needed for the sticky header) the whole page scrolled sideways. Fix is CSS only: cells and headers carry `c-<key>` classes (`col()` and `th()`), and narrower windows get tighter padding and fewer secondary columns (first seen below 1160, ADR and revenue below 960, 1Y below 825, RS bar below 761). Do not give `.table-wrap` overflow-x:auto above 680px: it silently disables the sticky header. `tests/widths.js` measures table vs container at eight widths from 1100 down to 681; it must show 21 failures when the CSS block is removed.

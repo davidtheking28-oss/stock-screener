@@ -1036,6 +1036,22 @@ body:has(#resultsPanel[style*="display: block"]) #filterPanel:not(.open) .filter
   .results-header { padding-block:8px; }
   #tableView thead th { padding-block:8px; }
 }
+@media(min-width:681px) and (max-width:1159px) {
+  #tableView th, #tableView td { padding-inline:7px; }
+  #tableView .c-firstSeen { display:none; }
+}
+@media(min-width:681px) and (max-width:959px) {
+  #tableView .c-adr, #tableView .c-rev { display:none; }
+}
+@media(min-width:681px) and (max-width:824px) {
+  #tableView .c-perfY { display:none; }
+}
+@media(min-width:681px) and (max-width:760px) {
+  #tableView .c-rs .mini-bar { display:none; }
+}
+@media(min-width:681px) and (max-width:720px) {
+  #tableView th, #tableView td { padding-inline:5px; }
+}
 @media(min-width:1160px) {
   .filter-panel:not(.open):not(.wl-mode) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
   .filter-panel:not(.open) > .filter-header { border-bottom:0; border-radius:var(--r4); padding-block:10px; }
@@ -2969,7 +2985,7 @@ const fmtVol = v => {
   if(v>=1e3)  return (v/1e3).toFixed(0)+'K';
   return v.toString();
 };
-const col = (key, html) => colVis[key] ? html : '';
+const col = (key, html) => colVis[key] ? html.replace('<td','<td class="c-'+key+'"') : '';
 // The buy point a breakout trader acts on: the base's last swing high (from
 // _vcp) and how far price sits from it — green inside the entry window (up to
 // 3% under, 2% over), red once extended past it.
@@ -5131,7 +5147,7 @@ function th(label,key,tip){
   // all. Same role/tabindex/onkeydown shape already used for .filter-header
   // and .preset-x elsewhere in this file (better-interface audit, 2026-09-13).
   const dir = sortKey===key ? (sortDir<0?'descending':'ascending') : 'none';
-  return '<th class="'+(sortKey===key?'sorted':'')+'" role="button" tabindex="0" aria-sort="'+dir+'" onclick="setSort(\''+key+'\')" onkeydown="if((event.key===\'Enter\'||event.key===\' \')&&event.target===this){event.preventDefault();setSort(\''+key+'\')}"'+t+'>'+label+' '+arr(key)+'</th>';
+  return '<th class="c-'+key+(sortKey===key?' sorted':'')+'" role="button" tabindex="0" aria-sort="'+dir+'" onclick="setSort(\''+key+'\')" onkeydown="if((event.key===\'Enter\'||event.key===\' \')&&event.target===this){event.preventDefault();setSort(\''+key+'\')}"'+t+'>'+label+' '+arr(key)+'</th>';
 }
 
 function renderTable(rows){
@@ -5235,7 +5251,7 @@ function renderTable(rows){
     +(colVis.vol   ? th('נפח','vol','נפח מסחר יומי') : '')
     +(colVis.liq   ? th('נזילות $','liq','נפח דולרי ממוצע ליום (מחיר × נפח ממוצע 10 ימים)') : '')
     +(colVis.mc    ? th('שווי שוק','mc','שווי שוק בדולרים') : '')
-    +(colVis.sector? '<th>סקטור</th>' : '')
+    +(colVis.sector? '<th class="c-sector">סקטור</th>' : '')
     +(colVis.firstSeen? th('הופיע לראשונה','firstSeen','התאריך שבו המניה הופיעה לראשונה בתוצאות הסינון הזה') : '')
     +'</tr>';
 

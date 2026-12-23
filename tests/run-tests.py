@@ -60,6 +60,11 @@ def main():
             results.extend(page.evaluate(improvements))
             desktop = (ROOT / "tests" / "desktop.js").read_text(encoding="utf-8")
             results.extend(page.evaluate(desktop))
+            widths = (ROOT / "tests" / "widths.js").read_text(encoding="utf-8")
+            for width in (1100, 1024, 960, 900, 820, 768, 720, 681):
+                page.set_viewport_size({"width": width, "height": 800})
+                results.extend(page.evaluate(widths))
+            page.set_viewport_size({"width": 1280, "height": 720})
             browser.close()
     finally:
         server.terminate()
