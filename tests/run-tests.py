@@ -64,6 +64,10 @@ def main():
             for width in (1100, 1024, 960, 900, 820, 768, 720, 681):
                 page.set_viewport_size({"width": width, "height": 800})
                 results.extend(page.evaluate(widths))
+            phone = (ROOT / "tests" / "phone.js").read_text(encoding="utf-8")
+            for width in (390, 320):
+                page.set_viewport_size({"width": width, "height": 844})
+                results.extend(page.evaluate(phone))
             page.set_viewport_size({"width": 1280, "height": 720})
             browser.close()
     finally:

@@ -252,3 +252,15 @@ source stays strict via `opts.cleanbaseSource`. Revenue and ROE still need data.
 
 ## Table fits mid-size windows (2026-12-23)
 Between 681px and 1159px the table (1078px natural width) was wider than its container, and since `.table-wrap` stays `overflow-x: visible` above 680px (needed for the sticky header) the whole page scrolled sideways. Fix is CSS only: cells and headers carry `c-<key>` classes (`col()` and `th()`), and narrower windows get tighter padding and fewer secondary columns (first seen below 1160, ADR and revenue below 960, 1Y below 825, RS bar below 761). Do not give `.table-wrap` overflow-x:auto above 680px: it silently disables the sticky header. `tests/widths.js` measures table vs container at eight widths from 1100 down to 681; it must show 21 failures when the CSS block is removed.
+
+## Download size (2026-12-27)
+
+- `ohlc` POST takes `format:'packed'` (`ohlc/pack.ts`, decoded by `_unpackBars`),
+  about half the bytes of plain bars. Opt-in: daily-scan and the journal read
+  plain bars, so never make it the default.
+- `_ensureUniverse()` is the only way to get the universe: memory, then
+  IndexedDB (valid while the market stays closed), then one shared download that
+  starts when the page goes idle. Calling `fetchUniverse()` directly brings back
+  duplicate 1 MB downloads.
+- Cards have no reserved tag row; `.gcard-chart { margin-top:auto }` is what keeps
+  charts in one row aligned.

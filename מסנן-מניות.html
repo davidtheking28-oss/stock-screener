@@ -89,7 +89,7 @@
   --accent:   oklch(64% 0.2 258);
   --accent2:  oklch(73% 0.16 258);
   --green:    oklch(72% 0.18 142);
-  --red:      oklch(62% 0.22 25);
+  --red:      oklch(66% 0.21 25);
   --yellow:    oklch(78% 0.14 70);
   --text:     oklch(94% 0.018 252);
   --text2:    oklch(76% 0.04 252);
@@ -660,7 +660,7 @@ tbody tr:last-child td { border-bottom: none; }
 .cname { font-size: 12px; color: var(--text3); margin-top: 2px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; direction: ltr; text-align: right; white-space: nowrap; }
 .mn { font: 500 13px var(--mono-data); color: var(--text2); direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 .mn.hi { color: var(--text); font-weight: 600; }
-.pos { color: var(--green); } .neg { color: var(--red); }
+.pos { color: var(--green); } .neg { color: var(--red); } .na { color: var(--text3); }
 
 /* score ring */
 /* The score was a 44px ring with a glow filter drawn once per row: decoration
@@ -697,16 +697,16 @@ tbody tr:last-child td { border-bottom: none; }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px,1fr)); gap: 12px; padding: 14px; }
 /* Skip layout and paint for cards scrolled out of view — the 500-result
    screeners otherwise spend ~130ms laying out the whole grid on every render.
-   The intrinsic size must match the real card height (338px at every breakpoint —
-   fixed-height chart plus fixed head and stats rows); overestimating it inflates
+   The intrinsic size must match the real card height (a card without tags,
+   the common case); overestimating it inflates
    the scroll height and the browser then thrashes layout correcting it as cards
    render, which cost ~1.8s of style+layout in a single frame while scrolling. */
-.gcard { background: var(--bg3); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; cursor: pointer; transition: border-color 0.18s ease-out, transform 0.18s var(--ease-out-strong), box-shadow 0.18s ease-out; content-visibility: auto; contain-intrinsic-size: auto 338px; }
+.gcard { background: var(--bg3); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; cursor: pointer; transition: border-color 0.18s ease-out, transform 0.18s var(--ease-out-strong), box-shadow 0.18s ease-out; content-visibility: auto; contain-intrinsic-size: auto 330px; }
 @media (hover: hover) and (pointer: fine) {
   .gcard:hover { border-color: oklch(64% 0.2 258 / 0.45); transform: translateY(-3px); box-shadow: 0 8px 28px rgba(0,0,0,0.4), 0 0 0 1px oklch(64% 0.2 258 / 0.08); }
 }
 .gcard:active { transform: translateY(-1px); }
-.gcard-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 12px 14px 11px; min-height: 79px; }
+.gcard-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 12px 14px 11px; }
 .gcard-left { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .gcard-left .star-btn { margin-top: 1px; flex-shrink: 0; }
 .gcard-id { min-width: 0; }
@@ -721,13 +721,17 @@ tbody tr:last-child td { border-bottom: none; }
 .gcard-left { flex: 0 0 auto; }
 /* On a phone the 44px star plus a 140px name left 98px for RS + sector (120 needed),
    so the sector label collapsed to a bare "#6". The name truncates first instead. */
-.gcard { container-type: inline-size; }
+/* Column + auto margin: when one card in a row has tags and its neighbour does not,
+   the charts still line up along the bottom. */
+.gcard { container-type: inline-size; display: flex; flex-direction: column; }
+.gcard-chart { margin-top: auto; flex-shrink: 0; }
 @container (max-width: 360px) { .gcard-name { max-width: 110px; } }
 .gcard-badges { display: flex; align-items: center; gap: 5px; flex-shrink: 1; min-width: 0; }
 .gcard-badges .gbadge { flex-shrink: 0; }
 .gcard-badges .gbadge ~ .gbadge { flex-shrink: 1; min-width: 0; }
 .gcard-badges .gbadge ~ .gbadge .gb-lbl { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.gcard-tags { display: flex; gap: 4px; flex-wrap: wrap; padding: 0 14px 10px; margin-top: -4px; min-height: 31px; }
+.gcard-tags { display: flex; gap: 4px; flex-wrap: wrap; padding: 0 14px 10px; margin-top: -4px; }
+.gcard-tags:empty { display: none; }
 .gcard-tags .earn-badge { margin: 0; }
 .gbadge { direction: ltr; display: inline-flex; align-items: baseline; gap: 5px; height: 23px; padding: 0 10px; border-radius: 6px; font: 700 11px var(--sans); letter-spacing: 0.2px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); white-space: nowrap; }
 /* gb-lbl used opacity:0.75 to read as secondary next to the bold number —
@@ -1021,6 +1025,20 @@ body:has(#resultsPanel[style*="display: block"]) #filterPanel:not(.open) .filter
   .filter-panel > .screeners { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
   .filter-panel > .screeners::-webkit-scrollbar { display:none; }
   .filter-panel > .screeners > * { flex-shrink:0; }
+  /* Everything above the first stock took 60% of a phone screen. */
+  .filter-panel:not(.open) > .filter-header { padding-block:8px; border-bottom:0; }
+  .filter-panel:not(.open) .filter-title { flex-shrink:0; }
+  .filter-panel:not(.open) .filter-sub { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .filter-panel:not(.open) > .screeners { padding:0 12px 8px; }
+  .filter-panel:not(.open) > .screeners > .preset-label { display:none; }
+  .filter-panel { margin-bottom:10px; }
+  .results-header { padding-block:6px; gap:6px 8px; }
+  .src-tabs { flex:1 1 100%; }
+  #sectorWrap { flex:1 1 120px; min-width:0; }
+  #sectorWrap select { width:100%; }
+  .results-controls { flex-wrap:nowrap; min-width:0; }
+  .results-controls .ticker-search { flex:1 1 0; min-width:0; width:auto; }
+  .meta-row > .sector-strength, .perf-panel { padding-block:3px; }
 }
 .advanced-filters summary { cursor:pointer; color:var(--text2); font:600 12px var(--sans); padding:8px 0; }
 .advanced-filters .toggle { margin:8px 0; }
@@ -1694,16 +1712,9 @@ let _scanToken = 0;
 let _scanAbort = null;
 let _rawUniverse = null, _rawTime = 0, _rsMapMem = null;
 let _estMem = {};
-// Inside the journal this page is loaded in the background while the browser is
-// idle, long before the tab is opened. Fetching the universe then (and only
-// then: never over data a scan already put there) means the first scan finds
-// it in memory instead of waiting on a 1.4 MB download.
-if(window.parent!==window){
-  const _prefetchUniverse=()=>fetchUniverse().then(u=>{
-    if(!_rawUniverse && u.length){ _rawUniverse=u; _rawTime=Date.now(); _rsMapMem=null; }
-  }).catch(()=>{});
-  window.addEventListener('load',()=>{ (window.requestIdleCallback||setTimeout)(_prefetchUniverse); });
-}
+// Fetched as soon as the page is idle, so the first scan finds the universe in
+// memory (or joins the download already running) instead of starting it.
+if(HAS_SUPABASE) window.addEventListener('load',()=>{ (window.requestIdleCallback||setTimeout)(()=>{ _ensureUniverse().catch(()=>{}); }); });
 // ticker.sector -> 1-99 trend-strength percentage, computed alongside the
 // global breadth chip in scan() (same Trend Template test, bucketed by
 // sector instead of summed globally). Not persisted — recomputed fresh on
@@ -1731,6 +1742,12 @@ let _wlDataGen = 0;
 let _autoWlScanTried = false;
 let _commUniverse = null, _commTime = 0;
 const UNIVERSE_TTL = 15*60*1000;
+// Nothing in the universe moves while the market is closed, so a copy taken after
+// the close is good until the next open; during the session it lasts 15 minutes.
+function _universeFresh(time, now=Date.now()){
+  const k=_closedSessionKey(now);
+  return _closedSessionKey(time)===k && (k!==null || now-time<UNIVERSE_TTL);
+}
 const SCAN_TIMEOUT = 30*1000;
 let _currentUser = null;
 let _accountGeneration = 0;
@@ -2136,13 +2153,18 @@ async function _fetchBars1y(sym, signal){
 // existing worker loop then falls back to _fetchBars1y's normal single-symbol
 // path for anything not already warm, so a batch failure degrades to the old
 // behavior rather than dropping the symbols outright.
+// Decoder for the ohlc function's packed format (ohlc/pack.ts).
+function _unpackBars(p){
+  let t=0,c=0;
+  return p.t.map((dt,i)=>{ t+=dt; c+=p.c[i]; return {t,o:(c+p.o[i])/p.s,h:(c+p.h[i])/p.s,l:(c+p.l[i])/p.s,c:c/p.s,v:p.v[i]}; });
+}
 async function _fetchBars1yBatch(symbols, signal){
   if(!symbols.length) return;
   try{
     const sig = signal ? AbortSignal.any([AbortSignal.timeout(SCAN_TIMEOUT), signal]) : AbortSignal.timeout(SCAN_TIMEOUT);
     const r=await fetch(SUPABASE_URL+'/functions/v1/ohlc',{method:'POST',
       headers:{'apikey':SUPABASE_ANON,'Authorization':'Bearer '+SUPABASE_ANON,'Content-Type':'application/json'},
-      body:JSON.stringify({symbols,range:'1y'}), signal:sig});
+      body:JSON.stringify({symbols,range:'1y',format:'packed'}), signal:sig});
     if(!r.ok) return;
     const j=await r.json(); const results=Array.isArray(j.results)?j.results:[];
     const now=Date.now();
@@ -2150,7 +2172,7 @@ async function _fetchBars1yBatch(symbols, signal){
     // client asked for — the server's mapped name (BRK.B -> BRK-B) is not
     // what _fetchBars1y will look up.
     results.forEach((res,i)=>{
-      const bars=Array.isArray(res?.bars)?res.bars:[];
+      const bars=res?.p?_unpackBars(res.p):Array.isArray(res?.bars)?res.bars:[];
       if(!bars.length || !symbols[i]) return;
       const entry={bars,t:now,key:_closedSessionKey(now)};
       _valBars.set(symbols[i],entry);
@@ -3069,6 +3091,8 @@ function esc(s){ return (s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replac
 // Full HTML-text/attribute escaping. & must go first or it double-escapes the
 // entities the later replacements introduce.
 function escHtml(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+// A missing figure is neither good nor bad.
+const _signCls=v=>v==null?'na':v>=0?'pos':'neg';
 const _toastQ=[]; let _toastBusy=false;
 function toast(msg, dur=2600){ _toastQ.push({msg,dur}); if(!_toastBusy) _toastNext(); }
 function _toastNext(){ if(!_toastQ.length){_toastBusy=false;return;} _toastBusy=true; const {msg,dur}=_toastQ.shift(); const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>{ t.classList.remove('show'); setTimeout(_toastNext,260); },dur); }
@@ -3601,11 +3625,9 @@ function scoreColor(s,c) { return s>=c.hi?'var(--green)':s>=c.mid?'var(--yellow)
 async function backfillSectorStrength(){
   if(Object.keys(sectorStrengthMap).length) return;
   if(!Object.keys(ttUniverse).length) return;
-  let universe = _rawUniverse;
-  if(!universe || Date.now()-_rawTime >= UNIVERSE_TTL){
-    try{ universe = await fetchUniverse(); _rawUniverse=universe; _rawTime=Date.now(); }
-    catch(e){ return; }
-  }
+  let universe;
+  try{ universe = await _ensureUniverse(); }
+  catch(e){ return; }
   let up=0, rated=0, a200=0;
   const sectorAgg={};
   for(const r of universe){
@@ -4209,19 +4231,16 @@ async function scan(force=false){
   try{ localStorage.removeItem('sepa_sector'); }catch(e){}
   showSkeleton();
   const isCommodities = activeScreener==='commodities';
-  const useMem = !force && (isCommodities?_commUniverse:_rawUniverse) && (Date.now()-(isCommodities?_commTime:_rawTime)) < UNIVERSE_TTL;
+  const useMem = !force && (isCommodities ? _commUniverse && Date.now()-_commTime<UNIVERSE_TTL : _rawUniverse && _universeFresh(_rawTime));
   $('statBar').innerHTML='<span class="spinner"></span> '+(useMem?'מסנן מחדש...':'מושך נתונים מ-TradingView...');
   try{
-    const universe = useMem ? (isCommodities?_commUniverse:_rawUniverse) : await (isCommodities?fetchCommodities():fetchUniverse());
+    const universe = isCommodities ? (useMem ? _commUniverse : await fetchCommodities()) : await _ensureUniverse(force);
     // Only the validateExact continuation used to honour the scan token, so a
     // slow scan resuming after a newer one finished overwrote the fresh results
     // (and its newToday set) with older data. 'r' and the retry button can both
     // start a scan while one is in flight, so this is reachable.
     if(myToken!==_scanToken) return;
-    if(!useMem){
-      if(isCommodities){ _commUniverse=universe; _commTime=Date.now(); }
-      else { _rawUniverse=universe; _rawTime=Date.now(); _rsMapMem=null; }
-    }
+    if(isCommodities && !useMem){ _commUniverse=universe; _commTime=Date.now(); }
     $('statBar').innerHTML='<span class="spinner"></span> מחשב RS Rating ומסנן...';
     await _yieldToMain();
     const rsMap = isCommodities ? computeRS(universe) : (_rsMapMem ?? (_rsMapMem = computeRS(universe)));
@@ -4277,7 +4296,7 @@ async function scan(force=false){
     $('resultsPanel').style.display='block'; _syncWlTopbarBtn();
     $('colPickerWrap').style.display='';
     const now=new Date(isCommodities?_commTime:_rawTime);
-    $('scanTime').textContent='עודכן '+now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+    $('scanTime').textContent='עודכן '+(now.toDateString()===new Date().toDateString()?'':now.getDate()+'.'+(now.getMonth()+1)+' ')+now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
 
     const finalize = validating=>{
       // buildSectorFilter has to run FIRST. applySectorFilter reads the live
@@ -4341,12 +4360,12 @@ async function scan(force=false){
         }
         saveResultsCache(); finalize(false);
         checkAndSaveHistory(allResults.map(r=>r.ticker)).then(()=>{ if(myToken===_scanToken){ saveResultsCache(); render(); } });
-        toast('נמצאו '+results.length+' מניות');
+        $('rowStatus').textContent='נמצאו '+results.length+' מניות';
         _maybeReportScanReviewed(autoRun);
       }).catch(()=>{ if(myToken===_scanToken){ finalize(true); $('statBar').textContent='האימות לא הושלם — מוצגים מועמדים בלבד. יש להריץ סריקה נוספת.'; } });
     } else {
       checkAndSaveHistory(allResults.map(r=>r.ticker)).then(()=>{ if(myToken===_scanToken){ saveResultsCache(); render(); } });
-      toast('נמצאו '+results.length+' מניות');
+      $('rowStatus').textContent='נמצאו '+results.length+' מניות';
       _maybeReportScanReviewed(autoRun);
     }
   }catch(e){
@@ -4415,6 +4434,29 @@ async function fetchUniverse(){
   ]);
   const seen=new Set(stocks.map(r=>r.s));
   return stocks.concat(drs.filter(r=>!seen.has(r.s)));
+}
+// The one way to get the universe: memory, then the copy kept on this device,
+// then the network. Callers that overlap share a single download. The stored copy
+// carries the column list it was fetched with, because rows are read by position.
+const UNIVERSE_STORE_KEY='__universe';
+let _universeInflight=null;
+function _ensureUniverse(force=false){
+  if(!force && _rawUniverse && _universeFresh(_rawTime)) return Promise.resolve(_rawUniverse);
+  return _universeInflight ??= (async()=>{
+    const cols=COLUMNS.join();
+    const kept=force ? null : await _barsStore.get(UNIVERSE_STORE_KEY);
+    if(kept?.cols===cols && kept.data?.length && _universeFresh(kept.time)){
+      _rawUniverse=kept.data; _rawTime=kept.time;
+    } else {
+      // Stamped before the request: one sent before the bell must not count as
+      // taken after it.
+      const time=Date.now(), data=await fetchUniverse();
+      _rawUniverse=data; _rawTime=time;
+      if(data.length) _barsStore.put(UNIVERSE_STORE_KEY,{data,time,cols});
+    }
+    _rsMapMem=null;
+    return _rawUniverse;
+  })().finally(()=>{ _universeInflight=null; });
 }
 
 // Analyst growth estimates for the names that already pass every other growth
@@ -4888,8 +4930,7 @@ async function _enrichWatchlistRows(){
   if(!need.size) return;
   const generation=_accountGeneration;
   _wlEnrichJob=(async()=>{
-    let universe=_rawUniverse;
-    if(!universe || Date.now()-_rawTime>=UNIVERSE_TTL){ universe=await fetchUniverse(); _rawUniverse=universe; _rawTime=Date.now(); _rsMapMem=null; }
+    const universe=await _ensureUniverse();
     if(generation!==_accountGeneration) return;
     const rsMap=_rsMapMem ?? (_rsMapMem=computeRS(universe));
     let added=0;
@@ -5414,13 +5455,13 @@ function renderTable(rows){
           return '<td title="'+tip+'"><span class="mn" style="color:'+c+';font-weight:600">'
             +(l.atHigh?'שיא':l.pctFromHigh.toFixed(1)+'%')+'</span></td>';
         })())
-      +col('perfY',  '<td><span class="mn '+((r.perfY??0)>=0?'pos':'neg')+'">'+pct(r.perfY)+'</span></td>')
-      +col('perf3',  '<td><span class="mn '+((r.perf3??0)>=0?'pos':'neg')+'">'+pct(r.perf3)+'</span></td>')
-      +col('eps',    (()=>{const q=r.epsQoq;const arr=q==null?'':q>5?'<span style="color:var(--text3);font-size:10px;margin-right:2px">↑</span>':q<-5?'<span style="color:var(--red);font-size:10px;margin-right:2px">↓</span>':'<span style="color:var(--text3);font-size:10px;margin-right:2px">→</span>';const tip=q!=null?'שנה/שנה: '+pct(r.eps)+' · רבעון מול קודם: '+pct(q):'צמיחת רווח למניה שנה/שנה';return '<td title="'+tip+'">'+arr+'<span class="mn '+((r.eps??0)>=0?'pos':'neg')+'">'+pct(r.eps)+'</span></td>';})())
-      +col('rev',    '<td><span class="mn '+((r.rev??0)>=0?'pos':'neg')+'">'+pct(r.rev)+'</span></td>')
+      +col('perfY',  '<td><span class="mn '+_signCls(r.perfY)+'">'+pct(r.perfY)+'</span></td>')
+      +col('perf3',  '<td><span class="mn '+_signCls(r.perf3)+'">'+pct(r.perf3)+'</span></td>')
+      +col('eps',    (()=>{const q=r.epsQoq;const arr=q==null||r.eps==null?'':q>5?'<span style="color:var(--text3);font-size:10px;margin-right:2px">↑</span>':q<-5?'<span style="color:var(--red);font-size:10px;margin-right:2px">↓</span>':'<span style="color:var(--text3);font-size:10px;margin-right:2px">→</span>';const tip=q!=null?'שנה/שנה: '+pct(r.eps)+' · רבעון מול קודם: '+pct(q):'צמיחת רווח למניה שנה/שנה';return '<td title="'+tip+'">'+arr+'<span class="mn '+_signCls(r.eps)+'">'+pct(r.eps)+'</span></td>';})())
+      +col('rev',    '<td><span class="mn '+_signCls(r.rev)+'">'+pct(r.rev)+'</span></td>')
       +col('range',  '<td>'+rngEl+'</td>')
       +col('roe',    '<td><span class="mn">'+pct(r.roe)+'</span></td>')
-      +col('nm',     '<td><span class="mn '+((r.nm??0)>=0?'pos':'neg')+'">'+pct(r.nm)+'</span></td>')
+      +col('nm',     '<td><span class="mn '+_signCls(r.nm)+'">'+pct(r.nm)+'</span></td>')
       +col('vol',    '<td>'+volEl+'</td>')
       +col('liq',    '<td><span class="mn">$'+fmtB(r.dollarVol)+'</span></td>')
       +col('mc',     '<td><span class="mn">'+fmtB(r.mc)+'</span></td>')
@@ -5494,7 +5535,7 @@ function renderGallery(srcRows){
       ? '<span class="tt-badge" title="במעקב, אך אינה עוברת כרגע את ה-Trend Template">מחוץ למגמה</span>' : '';
     const priceStr = r.close>=100 ? Math.round(r.close).toLocaleString('en-US') : r.close.toFixed(2);
     const stat=(lbl,v,tip)=>{
-      const up=(v??0)>=0, cls=up?'pos':'neg';
+      const up=(v??0)>=0, cls=_signCls(v);
       const arrow = v==null ? '' : '<span class="gstat-arrow">'+(up?'▲':'▼')+'</span>';
       return '<div class="gstat" title="'+tip+'"><div class="gstat-lbl">'+lbl+'</div><div class="gstat-val '+cls+'">'+arrow+pct(v)+'</div></div>';
     };
