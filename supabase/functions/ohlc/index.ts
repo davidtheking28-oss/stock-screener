@@ -1,5 +1,5 @@
 import { roundBars } from "./round.ts";
-import { packBars } from "./pack.ts";
+import { packBars, packMissing } from "./pack.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { serveCached, dbGetMany, dbPut } from "../_shared/market_cache.ts";
 import { lastSessionEdgeMs, oneYearBarsPolicy } from "../_shared/market_hours.ts";
@@ -158,13 +158,14 @@ async function getBarsFor(sym: string, range: string, pre: Prefetched = null): P
 const BATCH_CONCURRENCY = 12;
 const BATCH_MAX = 150;
 async function handleBatch(req: Request): Promise<Response> {
-  let body: { symbols?: unknown; range?: unknown; format?: unknown };
+  let body: { symbols?: unknown; range?: unknown; format?: unknown; have?: unknown };
   try { body = await req.json(); } catch { return new Response(JSON.stringify({ error: 'invalid JSON' }), { status: 400, headers: { ...CORS, 'Content-Type': 'application/json' } }); }
   const symbols = Array.isArray(body.symbols) ? body.symbols.filter((s) => typeof s === 'string') : [];
   if (!symbols.length) return new Response(JSON.stringify({ error: 'missing symbols' }), { status: 400, headers: { ...CORS, 'Content-Type': 'application/json' } });
   if (symbols.length > BATCH_MAX) return new Response(JSON.stringify({ error: `at most ${BATCH_MAX} symbols per batch` }), { status: 400, headers: { ...CORS, 'Content-Type': 'application/json' } });
   const range = body.range === '1y' ? '1y' : '3mo';
-  const results: { symbol: string; bars?: unknown; p?: unknown; error?: string }[] = new Array(symbols.length);
+  const have = Array.isArray(body.have) && body.have.length === symbols.length ? body.have : [];
+  const results: { symbol: string; bars?: unknown; p?: unknown; keep?: true; error?: string }[] = new Array(symbols.length);
   // One market_cache read for the whole batch. Reading it per symbol made a fully
   // cached 60-symbol batch take ~2.3s (2026-12-03); null falls back to per-key reads.
   const pre = await dbGetMany(symbols.map((s) => 'ohlc:' + (range === '1y' ? '1y:' : '') + mapSymbol(s)));
@@ -176,6 +177,8 @@ async function handleBatch(req: Request): Promise<Response> {
       try {
         const { bars, src } = await getBarsFor(sym, range, pre);
         // Opt-in: daily-scan and older pages keep getting plain bars.
+        const missing = body.format === 'packed' ? packMissing(bars, have[i]) : null;
+        if (missing) { results[i] = { symbol: sym, p: missing, keep: true }; continue; }
         const p = body.format === 'packed' ? packBars(bars) : null;
         results[i] = p ? { symbol: sym, p } : { symbol: sym, bars: roundBars(bars as { t: number }[]) };
         void src;

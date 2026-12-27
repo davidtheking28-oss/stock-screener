@@ -140,6 +140,94 @@
     }finally{ window.fetch=realFetch; _barsStore.put=put; _valBars.delete('SYN-P1'); _valBars.delete('SYN-P2'); }
   }
   {
+    const row=i=>({ticker:'SM'+i,sym:'NASDAQ:SM'+i,name:'Synthetic '+i,close:100,rs:90,fromHighPct:-5,fromLowPct:50,perfY:60,perf3:30,perf6:40,eps:25,rev:20,roe:18,nm:15,earnIn:90,mc:2e9,dollarVol:1e9,sector:'Technology',ttPass:true,checks:{}});
+    const list=n=>Array.from({length:n},(_,i)=>row(i)), wait=ms=>new Promise(r=>setTimeout(r,ms));
+    const keep=[allResults,results,mode,layout,activeScreener,_rawUniverse,_rawTime,ttUniverse,$('resultsPanel').style.display,$('wlTopbarBtn').style.display];
+    const fns=[_ensureUniverse,applyFilters,validateExact,computeRS,saveResultsCache,saveUniverseCache,saveFilterPrefs,checkAndSaveHistory];
+    try{
+      setScreener('vcp'); mode='screen'; layout='table';
+      let finish; const pool=n=>{ applyFilters=()=>list(n); validateExact=l=>new Promise(r=>{ finish=()=>r(l.slice(0,5)); }); };
+      _ensureUniverse=async()=>[]; computeRS=()=>({}); saveResultsCache=saveUniverseCache=saveFilterPrefs=()=>{}; checkAndSaveHistory=async()=>{};
+      pool(100); await scan();
+      check('scan: a long unchecked list stays behind the placeholder',!!document.querySelector('#tableView .skel-row') && !document.querySelector('#tableView tr[data-ticker]'));
+      check('scan: the counter starts with the short wording',/מוריד 0%/.test($('statBar').textContent),$('statBar').textContent);
+      finish(); await wait(60);
+      check('scan: the checked list then appears once, already final',document.querySelectorAll('#tableView tr[data-ticker]').length===5 && !document.querySelector('#tableView .skel-row'));
+      pool(9); await scan();
+      check('scan: a short list still shows at once',document.querySelectorAll('#tableView tr[data-ticker]').length===9);
+      finish(); await wait(60);
+      showSkeleton();
+      const anim=el=>getComputedStyle(el).animationName;
+      check('placeholder: one fade for the whole table, nothing per cell',anim(document.querySelector('.skel-table'))==='skelPulse' && anim(document.querySelector('.skel'))==='none');
+
+      allResults=results=list(126); _dataGen++; render();
+      const first=document.querySelectorAll('#tableView tbody tr').length; await wait(300);
+      check('table: one screenful first, then every row',first===30 && document.querySelectorAll('#tableView tbody tr').length===126,'first '+first);
+
+      applyFilters=(u,m,o)=>o?.cleanbaseSource?list(10):[];
+      validateExact=async(l,s,p)=>{ await null; p(4,10,'bars'); await null; p(10,10,'bars'); p(6,10,'check'); await null; p(10,10,'check'); return l; };
+      const seen=[]; await _cleanbaseUniverse([],{},undefined,p=>seen.push(p));
+      check('clean base: progress only rises and ends at 100%',seen.length>4 && seen.at(-1)===100 && seen.every((p,i)=>!i||p>=seen[i-1]),seen.join());
+    }finally{
+      [_ensureUniverse,applyFilters,validateExact,computeRS,saveResultsCache,saveUniverseCache,saveFilterPrefs,checkAndSaveHistory]=fns;
+      setScreener(keep[4]); [allResults,results,mode,layout,,_rawUniverse,_rawTime,ttUniverse]=keep; $('resultsPanel').style.display=keep[8]; $('wlTopbarBtn').style.display=keep[9]; _dataGen++;
+    }
+
+    const busy=()=>{ const t=performance.now(); while(performance.now()-t<4); return null; };
+    const exact=new Function('HAS_SUPABASE','_fetchBars1yWarm','_fetchBars1y','_vcp','return ('+validateExact.toString()+')')(true,async()=>{},async()=>[{t:1,o:1,h:1,l:1,c:1,v:1}],busy);
+    let ticks=0; const tick=setInterval(()=>{ ticks++; },1);
+    await exact(list(60),'vcp'); clearInterval(tick);
+    check('checking stocks from memory never holds the page',ticks>=4,'ticks '+ticks);
+
+    let frames=0,on=true; (function f(){ frames++; if(on) requestAnimationFrame(f); })();
+    const at=await Promise.all([1,2,3].map(()=>_ohlcNextFrame().then(()=>frames))); on=false;
+    check('charts are built one per frame',at[0]<at[1] && at[1]<at[2],at.join());
+
+    let fits=0; const el=document.createElement('div'); el.dataset.sym='NASDAQ:SM1'; el.dataset.ticker='SM1'; el.style.cssText='width:300px;height:200px'; document.body.appendChild(el);
+    const bars=Array.from({length:40},(_,i)=>({t:1764772200+i*86400,o:10,h:11,l:9,c:10,v:5}));
+    const draw=new Function('HAS_SUPABASE','_galleryBarsFromValidated','_fitChart','return ('+_ohlcDraw.toString()+')')(true,async()=>bars,()=>{fits++;});
+    await draw(el);
+    check('a card scrolled past before its turn is not drawn',!el.querySelector('canvas'));
+    _ohlcWanted.add(el); await draw(el); await wait(120);
+    check('a chart is fitted twice, not again for its own size',!!el.querySelector('canvas') && fits===2,'fits '+fits);
+    el.style.width='260px'; await wait(120);
+    check('a chart still refits when its card changes width',fits===3,'fits '+fits);
+    _ohlcDispose(el); el.remove(); _ohlcCache.delete('NASDAQ:SM1');
+
+    const now=Date.parse('2026-12-21T22:00:00Z'); _sessionKeys.clear();
+    _closedSessionKey(now); _closedSessionKey(now+20000);
+    check('market hours are worked out once per minute',_sessionKeys.size===1 && _closedSessionKey(Date.parse('2026-12-21T15:00:00Z'))===null);
+  }
+  {
+    check('kept days: the mark matches the server',_barsMark([{t:1764772200,o:112.5,h:114.89,l:112.22,c:114.41,v:24478300},{t:1764858600,o:114,h:115.5,l:113.01,c:113.29,v:5000000000}])==='fjr10a.1r1pps4');
+    const realFetch=window.fetch, put=_barsStore.put, day=86400, end=Math.floor(Date.now()/1000);
+    const full=Array.from({length:60},(_,i)=>({t:end-(59-i)*day,o:10+i,h:12+i,l:9+i,c:11+i,v:1000+i}));
+    const stale=full.slice(0,58).map(b=>({...b})); stale[57].c=1;
+    const pack=bs=>({s:100,t:bs.map((b,i)=>i?b.t-bs[i-1].t:b.t),c:bs.map((b,i)=>(i?b.c-bs[i-1].c:b.c)*100),o:bs.map(b=>(b.o-b.c)*100),h:bs.map(b=>(b.h-b.c)*100),l:bs.map(b=>(b.l-b.c)*100),v:bs.map(b=>b.v)});
+    const syms=['SYN-K1','SYN-K2','SYN-K3']; let sent=null;
+    try{
+      _barsStore.put=async()=>null;
+      _valBars.set('SYN-K1',{bars:stale,t:0,key:'old'}); _valBars.set('SYN-K2',{bars:stale,t:0,key:'old'});
+      window.fetch=async(u,o)=>{ sent=JSON.parse(o.body); return new Response(JSON.stringify({results:[
+        {symbol:'K1',p:pack(full.slice(55)),keep:true},{symbol:'K2',p:pack(full.slice(50))},{symbol:'K3',p:pack(full.slice(50))}]})); };
+      await _fetchBars1yBatch(syms);
+      check('kept days: the request says which days are held, without the newest three',
+        JSON.stringify(sent.have)===JSON.stringify([[full[0].t,full[54].t,_barsMark(full.slice(0,55))],[full[0].t,full[54].t,_barsMark(full.slice(0,55))],null]));
+      check('kept days: held and new days join into the exact full series',JSON.stringify(_valBars.get('SYN-K1').bars)===JSON.stringify(full));
+      check('kept days: a full answer (split) replaces everything held',JSON.stringify(_valBars.get('SYN-K2').bars)===JSON.stringify(full.slice(50)));
+      check('kept days: the oldest week of the year is not claimed',_barsKeep([{...full[0],t:end-362*day},...full])[0].t===full[0].t);
+    }finally{ window.fetch=realFetch; _barsStore.put=put; syms.forEach(s=>_valBars.delete(s)); }
+
+    const get=_barsStore.get, batch=_fetchBars1yBatch; let held=null;
+    try{
+      _barsStore.get=async()=>({bars:stale,t:0,key:'old'});
+      _fetchBars1yBatch=async()=>{ held=_valBars.get('SYN-K4')?.bars; };
+      await _fetchBars1yWarm(['SYN-K4']);
+      check('kept days: out-of-date bars on the device reach the request',held===stale);
+      check('kept days: out-of-date bars are never shown as current',await _galleryBarsFromValidated('SYN-K4')===null);
+    }finally{ _barsStore.get=get; _fetchBars1yBatch=batch; _valBars.delete('SYN-K4'); }
+  }
+  {
     const at=s=>Date.parse(s);
     check('universe: a copy from after Friday\'s close is good on Sunday',_universeFresh(at('2026-12-18T22:00:00Z'),at('2026-12-20T15:00:00Z')));
     check('universe: a copy from before the close is not',!_universeFresh(at('2026-12-18T20:00:00Z'),at('2026-12-20T15:00:00Z')));

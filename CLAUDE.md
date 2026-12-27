@@ -264,3 +264,23 @@ Between 681px and 1159px the table (1078px natural width) was wider than its con
   duplicate 1 MB downloads.
 - Cards have no reserved tag row; `.gcard-chart { margin-top:auto }` is what keeps
   charts in one row aligned.
+- Price batches send `have` (first day, last day, `_barsMark`) for the days already
+  on the device; `packMissing` in `ohlc/pack.ts` answers with only the days around
+  them (`keep:true`), and with the whole year when any stored price or volume
+  differs. That comparison is the guard for splits and dividends: never replace it
+  with a date-only check. `barsMark` exists in both files; change both together.
+
+## Smoothness (2026-12-27)
+
+Measured with a 4x slower CPU at 390px. Each of these froze the page once:
+- A moving gradient per placeholder cell was repainted every frame and took 11 of
+  18 seconds of a scan. The placeholder has one opacity animation on the table.
+- `validateExact` with prices in memory never waited; `_checkTurn()` gives the page
+  a turn every 24ms, shared by all workers.
+- Charts are built one per frame (`_ohlcNextFrame`).
+- A coarse list longer than `COARSE_PAINT_MAX` is not painted before the check
+  ends: VCP showed 514 rows and collapsed to 126.
+- The table starts with 30 rows and doubles; 120 at once froze a sort.
+- Scan progress is a percentage: the phone header has room for about 10 characters.
+- TradingView's own start-up (about 2s on a slow phone) is outside our control; the
+  window opens first, with a loading line.

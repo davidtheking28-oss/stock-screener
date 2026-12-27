@@ -47,7 +47,7 @@
 .filter-panel.wl-mode { display:none; }
 #wlSyncStatus{font-size:12px;color:var(--text2);line-height:1.5;padding:4px 8px;border:1px solid var(--border2);border-radius:var(--r2)}
 #wlSyncStatus[data-state="error"]{color:var(--red)}
-@media (max-width: 600px){ .topbar .topbar-end{flex-shrink:1;min-width:0} #wlSyncStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0} }
+@media (max-width: 600px){ #statBar:has(.spinner){min-width:92px} .topbar .topbar-end{flex-shrink:1;min-width:0} #wlSyncStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0} }
 </style>
 <script>const _thq=new URLSearchParams(location.search).get('theme');if(_thq==='tj'||_thq==='tj-light')document.documentElement.dataset.theme=_thq;</script>
 <script src="vendor/lightweight-charts-4.2.0.js" defer></script>
@@ -761,13 +761,14 @@ tbody tr:last-child td { border-bottom: none; }
 .modal.open .modal-box { animation: modalSlide 0.22s var(--ease-out-strong); }
 .modal-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; width: min(1200px,96vw); height: min(82vh,820px); display: flex; flex-direction: column; overflow: hidden; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.modal-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--text2); font-size: 13px; pointer-events: none; }
 .modal-ticker { font: 700 16px var(--mono); color: var(--text); }
 .modal-name { font-size: 12px; color: var(--text3); margin-top: 2px; }
 .modal-close { width: 36px; height: 36px; border-radius: 14px; background: var(--fill2); border: 1px solid var(--border); color: var(--text2); font-size: 16px; display: grid; place-items: center; }
 .modal-close:hover { color: var(--text); background: var(--fill3); }
 .modal-journal { height: 36px; padding: 0 14px; border-radius: 14px; background: var(--fill2); border: 1px solid var(--accent); color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; }
 .modal-journal:hover { background: var(--fill3); }
-#modalChart { flex: 1; min-height: 0; }
+#modalChart { flex: 1; min-height: 0; position: relative; }
 
 /* ── Empty ── */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
@@ -806,8 +807,13 @@ tbody tr:last-child td { border-bottom: none; }
 ::-webkit-scrollbar-thumb:hover { background: var(--fill3); }
 
 /* ── Skeleton ── */
-@keyframes shimmer { from { background-position: -400px 0; } to { background-position: 400px 0; } }
-.skel { border-radius: 4px; background: linear-gradient(90deg, var(--bg3) 25%, var(--fill2) 50%, var(--bg3) 75%); background-size: 400px 100%; animation: shimmer 1.4s ease infinite; }
+/* One opacity animation for the whole placeholder: a moving gradient per cell was
+   repainted every frame and took most of a phone's time while the scan ran. */
+@keyframes skelPulse { from { opacity: 1; } to { opacity: .45; } }
+.skel-table { animation: skelPulse .9s ease-in-out infinite alternate; }
+.skel-table .skel-row td { background: none; box-shadow: none; }
+.skel-table .skel-row td::after { display: none; }
+.skel { border-radius: 4px; background: var(--fill3); }
 .skel-row td { padding: 10px 11px; border-bottom: 1px solid var(--border2); vertical-align: middle; }
 
 /* ── Mobile ── */
@@ -1832,7 +1838,7 @@ if(layout!=='gallery')  layout='table';
 let _galleryKey = '', _tableKey = '';
 let _tableRows = [], _tableAt = 0;
 let _tableToken = 0, _galleryToken = 0;
-const TABLE_CHUNK = 120, GALLERY_CHUNK = 60;
+const TABLE_CHUNK = 30, GALLERY_CHUNK = 60, COARSE_PAINT_MAX = 30;
 const _ohlcCache = new Map();
 let _ohlcLd = 0, _ohlcIO = null, _ohlcKeepIO = null; const _ohlcQ = [];
 // Live charts, keyed by their card so one can be torn down on its own when it
@@ -1944,6 +1950,13 @@ function _fitChart(chart, barCount){
   ts.setVisibleLogicalRange({ from: 0, to: (barCount - 1) + p });
 }
 function _ohlcMsg(el,t){ el.innerHTML='<div style="height:100%;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:11px">'+t+'</div>'; }
+// Building a chart is the heaviest thing on the page. Prices that are already on the
+// device arrive together, so without this six charts were built inside one frame
+// and scrolling stuttered.
+let _ohlcTurn=Promise.resolve();
+function _ohlcNextFrame(){
+  return _ohlcTurn=_ohlcTurn.then(()=>new Promise(res=>requestAnimationFrame(()=>setTimeout(res))));
+}
 async function _ohlcDraw(el){
   if(!HAS_SUPABASE){
     const to=Math.floor(Date.now()/1000), from=to-90*86400;
@@ -1994,6 +2007,9 @@ async function _ohlcDraw(el){
     // LightweightCharts a 0px width -> an invisible/broken chart. Bail instead.
     if(!el.isConnected) return;
     if(!bars.length){ _ohlcMsg(el,'אין נתונים'); return; }
+    await _ohlcNextFrame();
+    // Scrolled past or replaced while waiting: leave the placeholder as it is.
+    if(!el.isConnected || !_ohlcWanted.has(el) || _ohlcCharts.has(el)) return;
     el.innerHTML='';
     const box=document.createElement('div'); box.className='tv-lite'; el.appendChild(box);
     box.addEventListener('click', e=>e.stopPropagation());
@@ -2043,8 +2059,12 @@ async function _ohlcDraw(el){
     // scrollbar coming and going) kept the old spacing and left the last candle
     // stranded well short of the right edge, while a card that never resized
     // sat flush. That is why two cards in the same grid disagreed.
+    let width=box.clientWidth;
     const ro=new ResizeObserver(()=>{
-      chart.applyOptions({width:box.clientWidth});
+      // The first call reports the size the chart was just built with.
+      if(box.clientWidth===width) return;
+      width=box.clientWidth;
+      chart.applyOptions({width});
       _fitChart(chart, bars.length);
     });
     ro.observe(box);
@@ -2075,7 +2095,18 @@ function _ohlcNext(){
 // (same window as the ohlc function's market_hours.ts; holidays just cost one
 // extra fetch).
 const _etFmt = new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'numeric',minute:'numeric',hour12:false});
+// Asked once per stock per screener, and the formatter is slow, so one answer is
+// kept per minute.
+const _sessionKeys=new Map();
 function _closedSessionKey(ms){
+  const minute=Math.floor(ms/60000);
+  if(!_sessionKeys.has(minute)){
+    if(_sessionKeys.size>500) _sessionKeys.clear();
+    _sessionKeys.set(minute,_sessionKeyAt(ms));
+  }
+  return _sessionKeys.get(minute);
+}
+function _sessionKeyAt(ms){
   const et=m=>Object.fromEntries(_etFmt.formatToParts(new Date(m)).map(x=>[x.type,x.value]));
   const weekend=p=>p.weekday==='Sat'||p.weekday==='Sun';
   let p=et(ms); const min=(+p.hour%24)*60 + +p.minute;
@@ -2158,13 +2189,31 @@ function _unpackBars(p){
   let t=0,c=0;
   return p.t.map((dt,i)=>{ t+=dt; c+=p.c[i]; return {t,o:(c+p.o[i])/p.s,h:(c+p.h[i])/p.s,l:(c+p.l[i])/p.s,c:c/p.s,v:p.v[i]}; });
 }
+// Fingerprint of a run of bars, the same function as barsMark in ohlc/pack.ts.
+function _barsMark(bars){
+  let a=0x811c9dc5, b=0x9e3779b9;
+  const add=x=>{ a=Math.imul(a^x,0x01000193); a^=a>>>15; b=Math.imul(b^x,0x85ebca6b); b^=b>>>13; };
+  for(const x of bars) for(const n of [x.t,Math.round(x.o*1e4),Math.round(x.h*1e4),Math.round(x.l*1e4),Math.round(x.c*1e4),x.v]){
+    add(n|0); add(Math.floor(n/4294967296));
+  }
+  return (a>>>0).toString(36)+'.'+(b>>>0).toString(36);
+}
+// The stretch of stored days worth keeping: not the newest three (they can still
+// be half-finished or revised) and not the oldest week (it is about to leave the
+// one-year window, and the server must still hold every day it is asked to match).
+function _barsKeep(bars, now=Date.now()){
+  if(!bars?.length) return null;
+  const from=bars.findIndex(b=>b.t>=now/1000-358*86400), keep=from<0?[]:bars.slice(from,-3);
+  return keep.length>=20 ? keep : null;
+}
 async function _fetchBars1yBatch(symbols, signal){
   if(!symbols.length) return;
   try{
+    const kept=symbols.map(s=>_barsKeep(_valBars.get(s)?.bars));
     const sig = signal ? AbortSignal.any([AbortSignal.timeout(SCAN_TIMEOUT), signal]) : AbortSignal.timeout(SCAN_TIMEOUT);
     const r=await fetch(SUPABASE_URL+'/functions/v1/ohlc',{method:'POST',
       headers:{'apikey':SUPABASE_ANON,'Authorization':'Bearer '+SUPABASE_ANON,'Content-Type':'application/json'},
-      body:JSON.stringify({symbols,range:'1y',format:'packed'}), signal:sig});
+      body:JSON.stringify({symbols,range:'1y',format:'packed',have:kept.map(k=>k&&[k[0].t,k[k.length-1].t,_barsMark(k)])}), signal:sig});
     if(!r.ok) return;
     const j=await r.json(); const results=Array.isArray(j.results)?j.results:[];
     const now=Date.now();
@@ -2172,8 +2221,10 @@ async function _fetchBars1yBatch(symbols, signal){
     // client asked for — the server's mapped name (BRK.B -> BRK-B) is not
     // what _fetchBars1y will look up.
     results.forEach((res,i)=>{
-      const bars=res?.p?_unpackBars(res.p):Array.isArray(res?.bars)?res.bars:[];
+      let bars=res?.p?_unpackBars(res.p):Array.isArray(res?.bars)?res.bars:[];
       if(!bars.length || !symbols[i]) return;
+      const k=kept[i];
+      if(res.keep) bars=[...bars.filter(b=>b.t<k[0].t),...k,...bars.filter(b=>b.t>k[k.length-1].t)];
       const entry={bars,t:now,key:_closedSessionKey(now)};
       _valBars.set(symbols[i],entry);
       _barsStore.put(symbols[i],entry);
@@ -2218,7 +2269,9 @@ async function _fetchBars1yWarm(tickers, signal, onChunk){
     const cold=[];
     await Promise.all(need.map(async t=>{
       const cached=await _barsStore.get(t);
-      if(_barsFresh(cached)){_valBars.set(t,cached);release(t);}else cold.push(t);
+      // Out-of-date bars go to memory too: _fetchBars1yBatch asks only for what they lack.
+      if(cached?.bars) _valBars.set(t,cached);
+      if(_barsFresh(cached)) release(t); else cold.push(t);
     }));
     const chunks=[];for(let i=0;i<cold.length;i+=BATCH_CHUNK)chunks.push(cold.slice(i,i+BATCH_CHUNK));
     let idx=0;
@@ -2764,7 +2817,7 @@ const CLEANBASE_SOURCES=['sepa','power','vcp','qulla','finviz','growth'];
 const CLEANBASE_STRICT=['sepa','power','vcp','qulla'];
 const CLEANBASE_VIA={sepa:'SEPA',power:'Power',vcp:'VCP',qulla:'Qulla',finviz:'מומנטום',growth:'פונדמנטלי',range:'טווח'};
 const _viaName=k=>SCREENERS[k]?.name ?? 'מגמה עולה + טווח שטוח';
-async function _cleanbaseUniverse(universe, rsMap, signal){
+async function _cleanbaseUniverse(universe, rsMap, signal, onPercent){
   // cleanbase's own panel still narrows the pool (e.g. no entry right before a
   // report), read now, before any source screener's defaults are swapped in.
   const rsMin=num('rsMin'), fh=num('fromHigh'), priceMin=num('priceMin'), mcMin=num('mcMin')*1e9,
@@ -2779,10 +2832,17 @@ async function _cleanbaseUniverse(universe, rsMap, signal){
   // each call is made (not just awaited) before the next one's assignment.
   // Promise.all preserves CLEANBASE_SOURCES order regardless of completion
   // order, so `via` tagging stays deterministic.
-  const pendings=[];
+  // Each stock counts twice: once when its prices arrive, once when it is checked.
+  const pendings=[], steps={}, sizes={};
+  const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
   for(const s of CLEANBASE_SOURCES){
     _asScreener=s;
-    try{ pendings.push(validateExact(applyFilters(universe, rsMap, {cleanbaseSource:true}).filter(keep), s, null, signal, true).then(rows=>({s,rows}))); }
+    try{
+      const list=applyFilters(universe, rsMap, {cleanbaseSource:true}).filter(keep);
+      sizes[s]=list.length*2;
+      const progress=onPercent && ((done,total,phase)=>{ steps[s]=phase==='bars'?done:total+done; onPercent(Math.floor(sum(steps)/sum(sizes)*100)); });
+      pendings.push(validateExact(list, s, progress, signal, true).then(rows=>({s,rows})));
+    }
     finally{ _asScreener=null; }
   }
   const byT=new Map();
@@ -2861,6 +2921,14 @@ async function _tagAlsoIn(rows, universe, rsMap, signal){
 }
 const _high50=bars=>Math.max(...bars.slice(-50).map(b=>b.h));
 const _winnersNearHigh=(close, high50, pct)=>close>=high50*(1-pct/100);
+// With the prices already in memory nothing in the check waits, and hundreds of
+// stocks went through in one go: the page froze for seconds on a phone. All the
+// workers share one pause, or each of them would add its own stock to the slice.
+let _checkSlice=0, _checkPause=null;
+async function _checkTurn(){
+  while(performance.now()-_checkSlice>24)
+    await (_checkPause ??= _yieldToMain().then(()=>{ _checkSlice=performance.now(); _checkPause=null; }));
+}
 async function validateExact(list, scr, onProgress, signal, asSource=false){
   signal?.throwIfAborted();
   if((scr!=='sepa'&&scr!=='power'&&scr!=='qulla'&&scr!=='vcp'&&scr!=='cleanbase'&&scr!=='winners'&&scr!=='stage2')||!HAS_SUPABASE||!list.length) return list;
@@ -2891,6 +2959,7 @@ async function validateExact(list, scr, onProgress, signal, asSource=false){
       const r=list[idx++];
       try{
         const raw=await _fetchBars1y(r.ticker, signal);
+        await _checkTurn();
         signal?.throwIfAborted();
         // A series that flips price scale is not the same as a missing one:
         // "no bars" is a fetch that failed and the screeners fall back, while
@@ -4101,7 +4170,7 @@ function showSkeleton(){
     +'<td><div class="skel" style="width:52px;height:13px"></div></td>'
     +'<td><div class="skel" style="width:52px;height:13px"></div></td>'
     +'</tr>';
-  tv.innerHTML='<table><tbody>'+skRow.repeat(10)+'</tbody></table>';
+  tv.innerHTML='<table class="skel-table"><tbody>'+skRow.repeat(10)+'</tbody></table>';
   // The skeleton leaves <tr>s behind, so renderTable's "rows already drawn" guard
   // would treat them as a valid render and keep the placeholder on screen when a
   // rescan produces an identical result set. Drop the memo key with the content.
@@ -4276,8 +4345,9 @@ async function scan(force=false){
     }
 
     if(activeScreener==='growth'){ $('statBar').innerHTML='<span class="spinner"></span> מושך תחזיות אנליסטים…'; await _loadEstimates(universe, rsMap, myAbort.signal); if(myToken!==_scanToken) return; }
-    if(activeScreener==='cleanbase') $('statBar').innerHTML='<span class="spinner"></span> מריץ את כל המסננים…';
-    allResults = activeScreener==='cleanbase' ? await _cleanbaseUniverse(universe, rsMap, myAbort.signal) : applyFilters(universe, rsMap);
+    const onSources=p=>{ if(myToken===_scanToken && mode!=='watch') $('statBar').innerHTML='<span class="spinner"></span> <b>'+p+'%</b> מריץ את כל המסננים'; };
+    if(activeScreener==='cleanbase') onSources(0);
+    allResults = activeScreener==='cleanbase' ? await _cleanbaseUniverse(universe, rsMap, myAbort.signal, onSources) : applyFilters(universe, rsMap);
     _dataGen++;
     if(myToken!==_scanToken) return;
     allResults.forEach(r=>{ r.score=calcScore(r, activeScreener); r.scoreKind=activeScreener; });
@@ -4319,11 +4389,12 @@ async function scan(force=false){
     };
 
     if(!needsExact) saveResultsCache();
-    // cleanbase's coarse list is ~10x its real result, so painting it first
-    // reads as "the filter shows everything" — hold the skeleton instead.
-    if(needsExact && (activeScreener==='cleanbase'||activeScreener==='stage2') && mode!=='watch'){
+    // A long coarse list is mostly names about to be dropped (VCP 514 -> 126,
+    // power 147 -> 5), so painting it first reads as "the filter shows
+    // everything" and then collapses under the reader — hold the skeleton instead.
+    if(needsExact && allResults.length>COARSE_PAINT_MAX && mode!=='watch'){
       showSkeleton(); $('galleryView').style.display='none'; $('tableView').style.display='block';
-      $('statBar').innerHTML='<span class="spinner"></span> מאמת מדויק מול OHLC… <b>0</b>/'+allResults.length;
+      $('statBar').innerHTML='<span class="spinner"></span> מוריד <b>0%</b>';
     } else finalize(needsExact);   // render candidates instantly; exact validation refines in the background
     saveFilterPrefs();
     const rb=$('scanBtn'); if(rb) rb.style.display='';
@@ -4338,9 +4409,11 @@ async function scan(force=false){
       // loading (intentional, see _ohlcObserve above) doing its job while the
       // list itself hadn't actually finished validating yet; a live counter
       // at least makes the wait legible instead of looking stuck/broken.
+      // Few words: on a phone the header has room for about 10 characters, and a
+      // longer line cut the number off.
       const onExactProgress = (done, total, phase) => {
         if(myToken!==_scanToken || mode==='watch') return;
-        $('statBar').innerHTML='<span class="spinner"></span> '+(phase==='bars'?'מוריד נתוני מחיר…':'מאמת מדויק מול OHLC…')+' <b>'+done+'</b>/'+total;
+        $('statBar').innerHTML='<span class="spinner"></span> '+(phase==='bars'?'מוריד':'בודק')+' <b>'+Math.floor(done/total*100)+'%</b>';
       };
       validateExact(allResults, activeScreener, onExactProgress, myAbort.signal).then(async v=>{
         if(myToken!==_scanToken) return;   // superseded by a newer scan
@@ -5491,7 +5564,9 @@ function renderTable(rows){
 function _tableMore(){
   if(_tableAt>=_tableRows.length) return false;
   const tb=$('tableView').querySelector('tbody'); if(!tb) return false;
-  const next=_tableRows.slice(_tableAt,_tableAt+TABLE_CHUNK);
+  // Doubling: every insert relays the whole table out, so many equal steps cost
+  // far more in total on a 500-row result.
+  const next=_tableRows.slice(_tableAt,_tableAt*2);
   tb.insertAdjacentHTML('beforeend', next.join(''));
   _tableAt+=next.length;
   return _tableAt<_tableRows.length;
@@ -5671,7 +5746,7 @@ function openChart(sym, ticker, name){
   _setBgInert('modal', true);
   $('modalTitle').textContent=ticker; $('modalSub').textContent=name;
   _modalTicker=ticker; $('modalJournal').hidden=!IN_JOURNAL || colVis.f_journalBtn===false;
-  const wrap=$('modalChart'); wrap.innerHTML='';
+  const wrap=$('modalChart'); wrap.innerHTML='<div class="modal-loading" role="status"><span class="spinner"></span> טוען גרף…</div>';
   const light=document.documentElement.dataset.theme==='tj-light';
   const background=light?'#ffffff':'#0a1120';
   const config=JSON.stringify({
@@ -5690,14 +5765,18 @@ function openChart(sym, ticker, name){
   iframe.style.cssText='width:100%;height:100%;border:none;display:block;';
   iframe.title='גרף מחיר — '+ticker;
   iframe.srcdoc=html;
-  wrap.appendChild(iframe);
+  iframe.addEventListener('load',()=>wrap.querySelector('.modal-loading')?.remove());
+  // TradingView's script holds the page while it starts, so it goes in only after
+  // the window has finished opening.
+  clearTimeout(_modalChartTimer);
+  _modalChartTimer=setTimeout(()=>wrap.appendChild(iframe),240);
   $('modal').classList.add('open');
   // Move focus into the modal so a keyboard/screen-reader user isn't left
   // behind on a row button that's now covered by the dialog; the close button
   // is the one native, always-present, always-actionable target inside it.
   document.querySelector('#modal .modal-close')?.focus();
 }
-let _modalTicker=null;
+let _modalTicker=null, _modalChartTimer=0;
 function addToJournal(){
   const r=results.find(x=>x.ticker===_modalTicker)||ttUniverse[_modalTicker];
   try{ window.parent.postMessage({type:'tj:add-trade', symbol:_modalTicker, price:r?.close??null,
@@ -5705,6 +5784,7 @@ function addToJournal(){
   closeModal();
 }
 function closeModal(){
+  clearTimeout(_modalChartTimer);
   $('modal').classList.remove('open'); $('modalChart').innerHTML='';
   _setBgInert('modal', false);
   // Return focus to whatever opened the modal (a table row, a gallery card),

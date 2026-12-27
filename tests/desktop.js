@@ -1,10 +1,14 @@
-(async()=>{const modal=(()=>{
+(async()=>{const modal=await (async()=>{
       document.documentElement.dataset.theme='tj-light';
       const trigger=document.querySelector('.screener-btn');trigger.focus();
       openChart('NASDAQ:SYNTHETIC','SYNTHETIC','Synthetic fixture');
+      const early=document.querySelector('#modalChart iframe'),loading=document.querySelector('#modalChart .modal-loading')?.textContent.includes('טוען גרף');
+      await new Promise(r=>setTimeout(r,350));
       const frame=document.querySelector('#modalChart iframe');
-      const checks=[{name:'light chart modal follows theme',pass:frame.srcdoc.includes('"theme":"light"')},{name:'chart iframe has accessible title',pass:!!frame.title},{name:'modal receives keyboard focus',pass:document.activeElement?.closest('#modal')!==null}];
+      const checks=[{name:'chart window opens with a loading line before TradingView starts',pass:!early&&loading&&!!frame},{name:'light chart modal follows theme',pass:frame.srcdoc.includes('"theme":"light"')},{name:'chart iframe has accessible title',pass:!!frame.title},{name:'modal receives keyboard focus',pass:document.activeElement?.closest('#modal')!==null}];
       closeModal();checks.push({name:'modal restores original keyboard focus',pass:document.activeElement===trigger});
+      openChart('NASDAQ:SYNTHETIC','SYNTHETIC','Synthetic fixture');closeModal();await new Promise(r=>setTimeout(r,350));
+      checks.push({name:'a chart closed at once does not load behind the page',pass:!document.querySelector('#modalChart iframe')});
       document.documentElement.removeAttribute('data-theme');return checks;
 })();const matrix=await (async()=>{
       const rows=Array.from({length:36},(_,i)=>({ticker:'SYNTH'+i,sym:'NASDAQ:SYNTH'+i,name:'Synthetic company '+i,close:100+i,rs:90,fromHighPct:-5,fromLowPct:50,perfY:60,perf3:30,perf6:40,eps:25,rev:20,roe:18,nm:15,earnIn:30,mc:2e9,sector:'Technology',ttPass:i%2===0,checks:{},validation:{status:'verified',asOf:1750000000}}));

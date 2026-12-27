@@ -1,5 +1,5 @@
 import { assertEquals } from 'https://deno.land/std@0.208.0/assert/mod.ts';
-import { packBars } from './pack.ts';
+import { barsMark, packBars, packMissing } from './pack.ts';
 
 // tests/improvements.js decodes this same literal: change both together.
 Deno.test('cent prices are packed as steps from the previous close', () => {
@@ -21,4 +21,31 @@ Deno.test('a hole in the data is never packed', () => {
   assertEquals(packBars([{ t: 1, o: 1, h: 1, l: 1, c: null, v: 5 }]), null);
   assertEquals(packBars([{ t: 1, o: 1, h: 1, l: 1, c: 1 }]), null);
   assertEquals(packBars([]), null);
+});
+
+// tests/improvements.js checks _barsMark against this same literal.
+Deno.test('the mark of a stretch of days matches the client', () => {
+  assertEquals(barsMark([
+    { t: 1764772200, o: 112.5, h: 114.89, l: 112.22, c: 114.41, v: 24478300 },
+    { t: 1764858600, o: 114, h: 115.5, l: 113.01, c: 113.29, v: 5000000000 },
+  ]), 'fjr10a.1r1pps4');
+});
+
+const year = (f = 1) => Array.from({ length: 10 }, (_, i) => ({ t: 100 + i, o: (10 + i) * f, h: (12 + i) * f, l: (9 + i) * f, c: (11 + i) * f, v: 1000 + i }));
+const holds = (bars: ReturnType<typeof year>) => [bars[2].t, bars[6].t, barsMark(bars.slice(2, 7))];
+
+Deno.test('only the days around a matching stretch are sent', () => {
+  const bars = year();
+  assertEquals(packMissing(bars, holds(bars)), packBars([...bars.slice(0, 2), ...bars.slice(7)]));
+});
+
+Deno.test('a split or one revised volume sends the whole series', () => {
+  assertEquals(packMissing(year(0.5), holds(year())), null);
+  const revised = year(); revised[4].v++;
+  assertEquals(packMissing(revised, holds(year())), null);
+});
+
+Deno.test('an unknown or malformed stretch sends the whole series', () => {
+  const bars = year(), [a, b, m] = holds(bars);
+  for (const have of [null, undefined, 'x', [a, b], [1, b, m], [a, 999, m], [b, a, m]]) assertEquals(packMissing(bars, have), null);
 });
