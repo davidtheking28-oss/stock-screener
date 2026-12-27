@@ -192,7 +192,22 @@
     check('a chart is fitted twice, not again for its own size',!!el.querySelector('canvas') && fits===2,'fits '+fits);
     el.style.width='260px'; await wait(120);
     check('a chart still refits when its card changes width',fits===3,'fits '+fits);
-    _ohlcDispose(el); el.remove(); _ohlcCache.delete('NASDAQ:SM1');
+    _ohlcDispose(el);
+    const year=[{t:1,h:20,l:18,c:19,v:100},{t:2,h:12,l:9,c:9,v:300},{t:3,h:15,l:12,c:15,v:100}];
+    const [low,high]=_avwapLines(year);
+    check('anchored averages: one from the year low and one from the year high, weighted by volume',
+      low.length===2 && low[1].v===11 && high.length===3 && high[0].v===19 && high[2].v===12.6 && !_avwapLines([]).length);
+    const wasOn=colVis.f_avwap, lines=[];
+    const spied={...LightweightCharts, createChart:(...a)=>{ const c=LightweightCharts.createChart(...a), add=c.addLineSeries.bind(c); c.addLineSeries=o=>{ lines.push(o); return add(o); }; return c; }};
+    _valBars.set('NASDAQ:SM1',{bars,t:Date.now(),key:_closedSessionKey(Date.now())});
+    if(_valBars.get('NASDAQ:SM1').key==null) delete _valBars.get('NASDAQ:SM1').key;
+    try{
+      const spiedDraw=new Function('HAS_SUPABASE','_galleryBarsFromValidated','_fitChart','LightweightCharts','_fetchBars1y','return ('+_ohlcDraw.toString()+')')(true,async()=>bars,()=>{},spied,async()=>bars);
+      for(const on of [true,false]){ colVis.f_avwap=on; _ohlcWanted.add(el); await spiedDraw(el); await wait(60); _ohlcDispose(el); }
+      check('anchored averages are drawn solid and dashed without labels, follow their switch and never stretch the price scale',
+        lines.map(o=>o.lineStyle).join()===[LightweightCharts.LineStyle.Solid,LightweightCharts.LineStyle.Dashed].join() && lines.every(o=>!o.title && o.lastValueVisible===false && o.autoscaleInfoProvider()===null));
+    }finally{ colVis.f_avwap=wasOn; _valBars.delete('NASDAQ:SM1'); }
+    el.remove(); _ohlcCache.delete('NASDAQ:SM1');
 
     const now=Date.parse('2026-12-21T22:00:00Z'); _sessionKeys.clear();
     _closedSessionKey(now); _closedSessionKey(now+20000);

@@ -91,6 +91,7 @@
   --green:    oklch(72% 0.18 142);
   --red:      oklch(66% 0.21 25);
   --yellow:    oklch(78% 0.14 70);
+  --avwap:     #e879f9;
   --text:     oklch(94% 0.018 252);
   --text2:    oklch(76% 0.04 252);
   --text3:    oklch(64% 0.04 252);
@@ -109,7 +110,7 @@ html[data-theme="tj"] {
   --fill:oklch(100% 0 0 / 0.05); --fill2:oklch(100% 0 0 / 0.09); --fill3:oklch(100% 0 0 / 0.15);
   --accent-solid:oklch(48% 0.17 277); --on-accent:oklch(99% 0.004 277);
   --accent:#818cf8; --accent2:#a5b4fc;
-  --green:#2dd4a0; --red:#ff6b8a; --yellow:#fbbf24;
+  --green:#2dd4a0; --red:#ff6b8a; --yellow:#fbbf24; --avwap:#e879f9;
   --text:#f1f5f9; --text2:#a8b8cc; --text3:oklch(70% 0.025 258);
   --chart-bg:oklch(17% 0.008 280);
   --sans:'Heebo',system-ui,sans-serif;
@@ -133,7 +134,7 @@ html[data-theme="tj-light"] {
   /* --yellow wasn't covered by the pass above and measured 2.45-3.10:1 live
      (RS/score badges, .ss-num) — darkened one more step (600->800) to clear
      AA with margin (4.81-6.79:1); green/red/text3 above are untouched. */
-  --green:#047857; --red:#be123c; --yellow:#92400e;
+  --green:#047857; --red:#be123c; --yellow:#92400e; --avwap:#a21caf;
   /* text3 was #64748b, which lands under 4:1 on the light surfaces it is used
      on (table headers, legend, hints). Darkened to clear AA. */
   --text:#0f172a; --text2:#334155; --text3:oklch(37% 0.03 258);
@@ -1934,6 +1935,16 @@ function _ohlcObserve(g){
 // before. Convert through the post-fit bar spacing so every card gets the same
 // visual gap whatever its history length.
 const CHART_RIGHT_PAD_PX = 14;
+function _avwapLines(year){
+  if(!year?.length) return [];
+  let lo=0, hi=0;
+  year.forEach((b,i)=>{ if(b.l<year[lo].l) lo=i; if(b.h>year[hi].h) hi=i; });
+  return [lo,hi].map(from=>{
+    let pv=0, vv=0; const points=[];
+    for(const b of year.slice(from)){ const v=b.v||0; pv+=(b.h+b.l+b.c)/3*v; vv+=v; if(vv) points.push({t:b.t,v:pv/vv}); }
+    return points;
+  });
+}
 function _fitChart(chart, barCount){
   const ts = chart.timeScale();
   ts.fitContent();
@@ -2051,6 +2062,16 @@ async function _ohlcDraw(el){
     (colVis.f_pivotLines===false || activeScreener==='commodities' ? [] : _pivotLines(row?.vcp?.pivot!=null ? row.vcp : _vcp(bars)).filter(l=>!l.base || colVis.f_baseHigh!==false)).forEach(l=>bs.createPriceLine({
       price:l.price, title:l.title, color:_rgbColor(_cv(l.base?'--text3':'--accent')), lineWidth:l.base?1:2,
       lineStyle:l.base?LightweightCharts.LineStyle.Dashed:LightweightCharts.LineStyle.Solid, axisLabelVisible:true}));
+    if(colVis.f_avwap!==false){
+      const days=new Set(bars.map(b=>toTime(b.t)));
+      _fetchBars1y(sym).then(year=>{
+        if(_ohlcCharts.get(el)?.chart!==chart) return;
+        _avwapLines(year).forEach((line,i)=>chart.addLineSeries({color:_rgbColor(_cv('--avwap')),lineWidth:2,
+          lineStyle:i?LightweightCharts.LineStyle.Dashed:LightweightCharts.LineStyle.Solid,lastValueVisible:false,
+          priceLineVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null})
+          .setData(line.map(x=>({time:toTime(x.t),value:x.v})).filter(x=>days.has(x.time))));
+      });
+    }
     _fitChart(chart, bars.length);
     // Re-fit on every resize, not just re-width. fitContent ran once against
     // whatever width the box had at creation, and lightweight-charts keeps the
@@ -3010,6 +3031,7 @@ async function validateExact(list, scr, onProgress, signal, asSource=false){
 const FEATURE_DEFS = [
   {key:'f_pivotLines', label:'קו Pivot בגרפים'},
   {key:'f_baseHigh',   label:'שיא הבסיס (בטבלה ובגרפים)'},
+  {key:'f_avwap',      label:'ממוצע משוקלל מחזור בגרפים: רציף מהשפל, מקווקו מהשיא'},
   {key:'f_breakouts',  label:'פס "פרצו לאחרונה" במעקב'},
   {key:'f_journalBtn', label:'כפתור "הוסף ליומן"'},
 ];
