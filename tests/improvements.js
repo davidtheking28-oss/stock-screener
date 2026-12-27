@@ -120,8 +120,7 @@
       const panel=document.querySelector('.filter-panel');panel.classList.add('open');document.querySelector('.advanced-filters').open=true;
       check('expanded criteria have no fixed clipping height',getComputedStyle(document.querySelector('.filter-body')).maxHeight==='none');
       check('login email field has usable height',parseFloat(getComputedStyle(document.querySelector('#authEmail')).minHeight)>=40);
-      check('email opt-in box exists, is unchecked and hidden when signed out',!!document.querySelector('#emailOptIn')&&document.querySelector('#emailOptIn').checked===false&&getComputedStyle(document.querySelector('#emailOptRow')).display==='none');
-      check('email opt-in text says it is optional and removable',document.querySelector('#emailOptRow').textContent.includes('אופציונלית')&&document.querySelector('#emailOptRow').textContent.includes('להסירה'));
+      check('results panel has no email opt-in box',!document.querySelector('#emailOptIn')&&!document.querySelector('#emailOptRow'));
       check('footer links to the privacy policy',!!document.querySelector('footer a[href$="/trading-journal/privacy.html"]'));
       check('footer links to the terms of use',!!document.querySelector('footer a[href$="/trading-journal/terms.html"]'));
 
