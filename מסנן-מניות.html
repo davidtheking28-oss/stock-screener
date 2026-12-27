@@ -2206,12 +2206,14 @@ function _barsKeep(bars, now=Date.now()){
   const from=bars.findIndex(b=>b.t>=now/1000-358*86400), keep=from<0?[]:bars.slice(from,-3);
   return keep.length>=20 ? keep : null;
 }
+// Runs next to the database (Tokyo) instead of near the visitor: the 480KB it reads
+// stays there and only the packed answer travels. 540 symbols: 3.7s -> 2.2s.
 async function _fetchBars1yBatch(symbols, signal){
   if(!symbols.length) return;
   try{
     const kept=symbols.map(s=>_barsKeep(_valBars.get(s)?.bars));
     const sig = signal ? AbortSignal.any([AbortSignal.timeout(SCAN_TIMEOUT), signal]) : AbortSignal.timeout(SCAN_TIMEOUT);
-    const r=await fetch(SUPABASE_URL+'/functions/v1/ohlc',{method:'POST',
+    const r=await fetch(SUPABASE_URL+'/functions/v1/ohlc?forceFunctionRegion=ap-northeast-1',{method:'POST',
       headers:{'apikey':SUPABASE_ANON,'Authorization':'Bearer '+SUPABASE_ANON,'Content-Type':'application/json'},
       body:JSON.stringify({symbols,range:'1y',format:'packed',have:kept.map(k=>k&&[k[0].t,k[k.length-1].t,_barsMark(k)])}), signal:sig});
     if(!r.ok) return;

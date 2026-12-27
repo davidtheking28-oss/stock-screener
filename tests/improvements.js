@@ -204,15 +204,16 @@
     const full=Array.from({length:60},(_,i)=>({t:end-(59-i)*day,o:10+i,h:12+i,l:9+i,c:11+i,v:1000+i}));
     const stale=full.slice(0,58).map(b=>({...b})); stale[57].c=1;
     const pack=bs=>({s:100,t:bs.map((b,i)=>i?b.t-bs[i-1].t:b.t),c:bs.map((b,i)=>(i?b.c-bs[i-1].c:b.c)*100),o:bs.map(b=>(b.o-b.c)*100),h:bs.map(b=>(b.h-b.c)*100),l:bs.map(b=>(b.l-b.c)*100),v:bs.map(b=>b.v)});
-    const syms=['SYN-K1','SYN-K2','SYN-K3']; let sent=null;
+    const syms=['SYN-K1','SYN-K2','SYN-K3']; let sent=null, asked='';
     try{
       _barsStore.put=async()=>null;
       _valBars.set('SYN-K1',{bars:stale,t:0,key:'old'}); _valBars.set('SYN-K2',{bars:stale,t:0,key:'old'});
-      window.fetch=async(u,o)=>{ sent=JSON.parse(o.body); return new Response(JSON.stringify({results:[
+      window.fetch=async(u,o)=>{ asked=u; sent=JSON.parse(o.body); return new Response(JSON.stringify({results:[
         {symbol:'K1',p:pack(full.slice(55)),keep:true},{symbol:'K2',p:pack(full.slice(50))},{symbol:'K3',p:pack(full.slice(50))}]})); };
       await _fetchBars1yBatch(syms);
       check('kept days: the request says which days are held, without the newest three',
         JSON.stringify(sent.have)===JSON.stringify([[full[0].t,full[54].t,_barsMark(full.slice(0,55))],[full[0].t,full[54].t,_barsMark(full.slice(0,55))],null]));
+      check('price batches run next to the database',asked.endsWith('/ohlc?forceFunctionRegion=ap-northeast-1'));
       check('kept days: held and new days join into the exact full series',JSON.stringify(_valBars.get('SYN-K1').bars)===JSON.stringify(full));
       check('kept days: a full answer (split) replaces everything held',JSON.stringify(_valBars.get('SYN-K2').bars)===JSON.stringify(full.slice(50)));
       check('kept days: the oldest week of the year is not claimed',_barsKeep([{...full[0],t:end-362*day},...full])[0].t===full[0].t);
