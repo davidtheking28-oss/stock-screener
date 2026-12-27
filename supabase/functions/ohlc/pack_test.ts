@@ -1,5 +1,6 @@
+import { roundBars } from './round.ts';
 import { assertEquals } from 'https://deno.land/std@0.208.0/assert/mod.ts';
-import { barsMark, packBars, packMissing } from './pack.ts';
+import { barsMark, loadBars, packBars, packMissing, storeBars } from './pack.ts';
 
 // tests/improvements.js decodes this same literal: change both together.
 Deno.test('cent prices are packed as steps from the previous close', () => {
@@ -48,4 +49,23 @@ Deno.test('a split or one revised volume sends the whole series', () => {
 Deno.test('an unknown or malformed stretch sends the whole series', () => {
   const bars = year(), [a, b, m] = holds(bars);
   for (const have of [null, undefined, 'x', [a, b], [1, b, m], [a, 999, m], [b, a, m]]) assertEquals(packMissing(bars, have), null);
+});
+
+Deno.test('stored bars come back as the same bars, in a fraction of the size', () => {
+  let c = 50;
+  const bars = Array.from({ length: 251 }, (_, i) => {
+    const o = c; c = Math.fround(c * (1 + Math.sin(i * 7) / 40));
+    return { t: 1764772200 + i * 86400, o, h: Math.fround(Math.max(o, c) * 1.01), l: Math.fround(Math.min(o, c) * 0.99), c, v: 1000000 + i * 977 };
+  });
+  const stored = storeBars(bars);
+  assertEquals(typeof stored, 'string');
+  assertEquals(loadBars(stored), roundBars(bars));
+  assertEquals((stored as string).length < JSON.stringify(bars).length / 2, true);
+});
+
+Deno.test('rows written before the change, holes and sub-dollar prices are kept as they are', () => {
+  for (const bars of [[{ t: 1, o: 2, h: 2, l: 2, c: null, v: 5 }], [{ t: 1, o: 0.000012, h: 0.000013, l: 0.000011, c: 0.000012, v: 5 }], []]) {
+    assertEquals(storeBars(bars), bars);
+    assertEquals(loadBars(bars), bars);
+  }
 });

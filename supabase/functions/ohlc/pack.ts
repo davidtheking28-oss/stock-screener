@@ -51,3 +51,22 @@ export function packMissing(input: unknown, have: unknown): Packed | null {
   if (from < 0 || to < from || barsMark(bars.slice(from, to + 1)) !== have[2]) return null;
   return packBars([...bars.slice(0, from), ...bars.slice(to + 1)]);
 }
+
+// What market_cache holds: the packed series as ONE json string. As an array of
+// {t,o,h,l,c,v} objects a year took 31KB of text per symbol, and Postgres spent
+// 210ms turning 60 of them into text for every batch (2026-12-27). Below a dollar
+// four decimals are too coarse (SHIB-USD is 0.00001), so those stay as they came.
+export function storeBars(bars: unknown): unknown {
+  const p = packBars(bars);
+  return p && (bars as Bar[]).every((b) => b.l >= 1) ? JSON.stringify(p) : bars;
+}
+
+export function loadBars(stored: unknown): unknown {
+  if (typeof stored !== 'string') return stored;
+  const p = JSON.parse(stored) as Packed;
+  let t = 0, c = 0;
+  return p.t.map((dt, i) => {
+    t += dt; c += p.c[i];
+    return { t, o: (c + p.o[i]) / p.s, h: (c + p.h[i]) / p.s, l: (c + p.l[i]) / p.s, c: c / p.s, v: p.v[i] };
+  });
+}

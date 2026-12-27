@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { COLUMNS, C, FILTERS, Row, computeRS, applyClassicSEPA } from './scoring.ts';
 import { approachingPivot, Bar } from './pivot.ts';
 import { newEntries, forwardReturns } from './entries.ts';
-import { warmChunks, WARM_PREFIX } from './warm.ts';
+import { readAllKeys, warmChunks, WARM_PREFIX } from './warm.ts';
 import { WARM_BODIES } from '../scan-universe/request_policy.ts';
 import { selectRecipients, unsubscribeUrl, ConsentRow } from '../_shared/email_consent.ts';
 import { buildPivotAlert, nearItems, SCREENER_TITLES, SCREENER_ORDER, NearPivot } from './alert.ts';
@@ -93,9 +93,11 @@ async function warmUniverse() {
 // from the cache instead of Yahoo.
 async function warmYearBars() {
   const since = new Date(Date.now() - 7 * 86400000).toISOString();
-  const r = await sb(`/rest/v1/market_cache?select=cache_key&cache_key=like.${encodeURIComponent(WARM_PREFIX)}*&refreshed_at=gte.${since}&limit=3000`);
-  if (!r.ok) throw new Error('market_cache list ' + r.status);
-  const chunks = warmChunks((await r.json() as { cache_key: string }[]).map(x => x.cache_key));
+  const chunks = warmChunks(await readAllKeys(async (offset) => {
+    const r = await sb(`/rest/v1/market_cache?select=cache_key&cache_key=like.${encodeURIComponent(WARM_PREFIX)}*&refreshed_at=gte.${since}&order=cache_key&limit=1000&offset=${offset}`);
+    if (!r.ok) throw new Error('market_cache list ' + r.status);
+    return (await r.json() as { cache_key: string }[]).map(x => x.cache_key);
+  }));
   let warmed = 0;
   for (const symbols of chunks) {
     const res = await fetch(`${SB_URL}/functions/v1/ohlc`, {
