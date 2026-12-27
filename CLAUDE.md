@@ -269,6 +269,14 @@ Between 681px and 1159px the table (1078px natural width) was wider than its con
   them (`keep:true`), and with the whole year when any stored price or volume
   differs. That comparison is the guard for splits and dividends: never replace it
   with a date-only check. `barsMark` exists in both files; change both together.
+- The database is in Tokyo (ap-northeast-1) while functions run near the visitor, so
+  price batches ask for `forceFunctionRegion=ap-northeast-1`. `scan-universe` stays
+  near the visitor on purpose: it is usually answered from memory there.
+- `market_cache` holds `ohlc:*` rows as one packed JSON string (`storeBars` /
+  `loadBars`); rows with sub-dollar prices or holes stay plain arrays. Rolling back
+  past this change means deleting the `ohlc:%` rows, older code cannot read them.
+- The database returns at most 1000 rows per request whatever `limit` says; the
+  nightly warm-up pages through them (`readAllKeys`).
 
 ## Smoothness (2026-12-27)
 
