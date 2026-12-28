@@ -208,6 +208,13 @@
         lines.map(o=>o.lineStyle).join()===String(LightweightCharts.LineStyle.Solid) && lines.every(o=>!o.title && o.lastValueVisible===false && o.autoscaleInfoProvider()===null));
     }finally{ colVis.f_avwap=wasOn; _valBars.delete('NASDAQ:SM1'); }
     el.remove(); _ohlcCache.delete('NASDAQ:SM1');
+    const RealIO=window.IntersectionObserver, watched=[];
+    try{
+      window.IntersectionObserver=class{ constructor(fn,o){ watched.push(o); } observe(){} disconnect(){} };
+      new Function('_ohlcIO','_ohlcKeepIO','return ('+_ohlcObserve.toString()+')')(null,null)(document.createElement('div'));
+    }finally{ window.IntersectionObserver=RealIO; }
+    check('charts below the screen are prepared ahead inside the journal frame too',
+      watched.length===2 && watched.every(o=>o.root===document && parseInt(o.rootMargin)>=2000));
 
     const now=Date.parse('2026-12-21T22:00:00Z'); _sessionKeys.clear();
     _closedSessionKey(now); _closedSessionKey(now+20000);

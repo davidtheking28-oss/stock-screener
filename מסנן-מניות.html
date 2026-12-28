@@ -1917,7 +1917,7 @@ function _ohlcObserve(g){
       if(!_ohlcCharts.has(el) && !_ohlcQ.includes(el)) _ohlcQ.push(el);
     }
     _ohlcNext();
-  },{rootMargin:OHLC_LOAD_MARGIN});
+  },{root:document,rootMargin:OHLC_LOAD_MARGIN});
   _ohlcKeepIO=new IntersectionObserver(ents=>{
     for(const e of ents){
       if(e.isIntersecting) continue;
@@ -1925,7 +1925,7 @@ function _ohlcObserve(g){
       const i=_ohlcQ.indexOf(el); if(i>=0) _ohlcQ.splice(i,1);
       _ohlcDispose(el);
     }
-  },{rootMargin:OHLC_KEEP_MARGIN});
+  },{root:document,rootMargin:OHLC_KEEP_MARGIN});
   g.querySelectorAll('.gcard').forEach(card=>{ _ohlcIO.observe(card); _ohlcKeepIO.observe(card); });
 }
 // fitContent alone pins the newest candle hard against the price scale, which
