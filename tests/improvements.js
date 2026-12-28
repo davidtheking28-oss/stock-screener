@@ -194,9 +194,9 @@
     check('a chart still refits when its card changes width',fits===3,'fits '+fits);
     _ohlcDispose(el);
     const year=[{t:1,h:20,l:18,c:19,v:100},{t:2,h:12,l:9,c:9,v:300},{t:3,h:15,l:12,c:15,v:100}];
-    const [low,high]=_avwapLines(year);
-    check('anchored averages: one from the year low and one from the year high, weighted by volume',
-      low.length===2 && low[1].v===11 && high.length===3 && high[0].v===19 && high[2].v===12.6 && !_avwapLines([]).length);
+    const high=_avwapFromHigh(year);
+    check('anchored average: one line, from the year high, weighted by volume',
+      high.length===3 && high[0].v===19 && high[2].v===12.6 && !_avwapFromHigh([]).length);
     const wasOn=colVis.f_avwap, lines=[];
     const spied={...LightweightCharts, createChart:(...a)=>{ const c=LightweightCharts.createChart(...a), add=c.addLineSeries.bind(c); c.addLineSeries=o=>{ lines.push(o); return add(o); }; return c; }};
     _valBars.set('NASDAQ:SM1',{bars,t:Date.now(),key:_closedSessionKey(Date.now())});
@@ -204,8 +204,8 @@
     try{
       const spiedDraw=new Function('HAS_SUPABASE','_galleryBarsFromValidated','_fitChart','LightweightCharts','_fetchBars1y','return ('+_ohlcDraw.toString()+')')(true,async()=>bars,()=>{},spied,async()=>bars);
       for(const on of [true,false]){ colVis.f_avwap=on; _ohlcWanted.add(el); await spiedDraw(el); await wait(60); _ohlcDispose(el); }
-      check('anchored averages are drawn solid and dashed without labels, follow their switch and never stretch the price scale',
-        lines.map(o=>o.lineStyle).join()===[LightweightCharts.LineStyle.Solid,LightweightCharts.LineStyle.Dashed].join() && lines.every(o=>!o.title && o.lastValueVisible===false && o.autoscaleInfoProvider()===null));
+      check('the anchored average is one solid line without a label, follows its switch and never stretches the price scale',
+        lines.map(o=>o.lineStyle).join()===String(LightweightCharts.LineStyle.Solid) && lines.every(o=>!o.title && o.lastValueVisible===false && o.autoscaleInfoProvider()===null));
     }finally{ colVis.f_avwap=wasOn; _valBars.delete('NASDAQ:SM1'); }
     el.remove(); _ohlcCache.delete('NASDAQ:SM1');
 

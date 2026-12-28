@@ -1935,15 +1935,12 @@ function _ohlcObserve(g){
 // before. Convert through the post-fit bar spacing so every card gets the same
 // visual gap whatever its history length.
 const CHART_RIGHT_PAD_PX = 14;
-function _avwapLines(year){
+function _avwapFromHigh(year){
   if(!year?.length) return [];
-  let lo=0, hi=0;
-  year.forEach((b,i)=>{ if(b.l<year[lo].l) lo=i; if(b.h>year[hi].h) hi=i; });
-  return [lo,hi].map(from=>{
-    let pv=0, vv=0; const points=[];
-    for(const b of year.slice(from)){ const v=b.v||0; pv+=(b.h+b.l+b.c)/3*v; vv+=v; if(vv) points.push({t:b.t,v:pv/vv}); }
-    return points;
-  });
+  let hi=0, pv=0, vv=0; const points=[];
+  year.forEach((b,i)=>{ if(b.h>year[hi].h) hi=i; });
+  for(const b of year.slice(hi)){ const v=b.v||0; pv+=(b.h+b.l+b.c)/3*v; vv+=v; if(vv) points.push({t:b.t,v:pv/vv}); }
+  return points;
 }
 function _fitChart(chart, barCount){
   const ts = chart.timeScale();
@@ -2066,10 +2063,10 @@ async function _ohlcDraw(el){
       const days=new Set(bars.map(b=>toTime(b.t)));
       _fetchBars1y(sym).then(year=>{
         if(_ohlcCharts.get(el)?.chart!==chart) return;
-        _avwapLines(year).forEach((line,i)=>chart.addLineSeries({color:_rgbColor(_cv('--avwap')),lineWidth:2,
-          lineStyle:i?LightweightCharts.LineStyle.Dashed:LightweightCharts.LineStyle.Solid,lastValueVisible:false,
+        chart.addLineSeries({color:_rgbColor(_cv('--avwap')),lineWidth:2,
+          lineStyle:LightweightCharts.LineStyle.Solid,lastValueVisible:false,
           priceLineVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null})
-          .setData(line.map(x=>({time:toTime(x.t),value:x.v})).filter(x=>days.has(x.time))));
+          .setData(_avwapFromHigh(year).map(x=>({time:toTime(x.t),value:x.v})).filter(x=>days.has(x.time)));
       });
     }
     _fitChart(chart, bars.length);
@@ -3031,7 +3028,7 @@ async function validateExact(list, scr, onProgress, signal, asSource=false){
 const FEATURE_DEFS = [
   {key:'f_pivotLines', label:'קו Pivot בגרפים'},
   {key:'f_baseHigh',   label:'שיא הבסיס (בטבלה ובגרפים)'},
-  {key:'f_avwap',      label:'ממוצע משוקלל מחזור בגרפים: רציף מהשפל, מקווקו מהשיא'},
+  {key:'f_avwap',      label:'ממוצע משוקלל מחזור מהשיא בגרפים'},
   {key:'f_breakouts',  label:'פס "פרצו לאחרונה" במעקב'},
   {key:'f_journalBtn', label:'כפתור "הוסף ליומן"'},
 ];
