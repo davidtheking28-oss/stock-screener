@@ -50,7 +50,7 @@ def main():
         assertions = (ROOT / "tests" / "assertions.js").read_text(encoding="utf-8")
         with sync_playwright() as p:
             browser = p.chromium.launch()
-            page = browser.new_page()
+            page = browser.new_page(bypass_csp=True)
             page.goto(f"http://127.0.0.1:{PORT}/{quote(HTML)}")
             page.wait_for_function(
                 "typeof applyFilters==='function' && typeof _powerPlayOK==='function' && typeof C==='object'"

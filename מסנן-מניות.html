@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://fnklrqxwyeibfptaxewf.supabase.co wss://fnklrqxwyeibfptaxewf.supabase.co https://scanner.tradingview.com; frame-src https://www.tradingview-widget.com https://s.tradingview.com; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>מסנן מניות חינמי — Minervini SEPA Trend Template</title>
 <meta name="description" content="מסנן מניות חינמי בעברית בשיטת SEPA של מארק מינרוויני — Trend Template, RS Rating, פריצות שיא, Power Play, סינון פונדמנטלי וסחורות. נתוני שוק מתעדכנים.">
@@ -31,9 +32,7 @@
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230d1526'/%3E%3Cpath d='M15 70 L38 47 L52 58 L85 25' stroke='%232ecc71' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M63 25 L85 25 L85 47' stroke='%232ecc71' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/heebo-hebrew.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preconnect" href="https://www.tradingview.com">
-<link rel="preconnect" href="https://s3.tradingview.com">
-<link rel="dns-prefetch" href="https://www.tradingview.com">
+<link rel="preconnect" href="https://www.tradingview-widget.com">
 <!-- Two families, on purpose: Heebo for text (it carries Latin too, so Inter was
      only ever a redundant fallback) and JetBrains Mono for tickers and figures.
      DM Mono was dropped — it ships no 700 weight, yet every number here asks for
@@ -3177,7 +3176,7 @@ function fmtFirstSeen(iso){
 // esc() targets values interpolated into an inline onclick="…'VALUE'…", so it
 // escapes the JS string quote as well as the HTML ones. Don't use it for plain
 // markup — escHtml is the one for that.
-function esc(s){ return (s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
 // Full HTML-text/attribute escaping. & must go first or it double-escapes the
 // entities the later replacements introduce.
 function escHtml(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
@@ -5778,14 +5777,10 @@ function openChart(sym, ticker, name){
     overrides:{"paneProperties.background":background,"paneProperties.backgroundType":"solid"},
     support_host:"https://www.tradingview.com"
   });
-  const html='<!DOCTYPE html><html><head><style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:100%;height:100%;overflow:hidden;background:'+background+'}.tradingview-widget-container,.tradingview-widget-container__widget{width:100%;height:100%}</style></head>'
-    +'<body><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div>'
-    +'<script src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js">'+config+'<\/script>'
-    +'</div></body></html>';
   const iframe=document.createElement('iframe');
   iframe.style.cssText='width:100%;height:100%;border:none;display:block;';
   iframe.title='גרף מחיר — '+ticker;
-  iframe.srcdoc=html;
+  iframe.src='https://www.tradingview-widget.com/embed-widget/advanced-chart/?locale=he_IL#'+encodeURIComponent(config);
   iframe.addEventListener('load',()=>wrap.querySelector('.modal-loading')?.remove());
   // TradingView's script holds the page while it starts, so it goes in only after
   // the window has finished opening.

@@ -5,7 +5,7 @@
       const early=document.querySelector('#modalChart iframe'),loading=document.querySelector('#modalChart .modal-loading')?.textContent.includes('טוען גרף');
       await new Promise(r=>setTimeout(r,350));
       const frame=document.querySelector('#modalChart iframe');
-      const checks=[{name:'chart window opens with a loading line before TradingView starts',pass:!early&&loading&&!!frame},{name:'light chart modal follows theme',pass:frame.srcdoc.includes('"theme":"light"')},{name:'chart iframe has accessible title',pass:!!frame.title},{name:'modal receives keyboard focus',pass:document.activeElement?.closest('#modal')!==null}];
+      const checks=[{name:'chart window opens with a loading line before TradingView starts',pass:!early&&loading&&!!frame},{name:'light chart modal follows theme',pass:decodeURIComponent(frame.src).includes('"theme":"light"')},{name:'chart runs on TradingView own origin, never inside this page',pass:!frame.srcdoc&&new URL(frame.src).origin==='https://www.tradingview-widget.com'},{name:'page declares a content security policy',pass:/object-src 'none'/.test(document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content||'')},{name:'chart iframe has accessible title',pass:!!frame.title},{name:'modal receives keyboard focus',pass:document.activeElement?.closest('#modal')!==null}];
       closeModal();checks.push({name:'modal restores original keyboard focus',pass:document.activeElement===trigger});
       openChart('NASDAQ:SYNTHETIC','SYNTHETIC','Synthetic fixture');closeModal();await new Promise(r=>setTimeout(r,350));
       checks.push({name:'a chart closed at once does not load behind the page',pass:!document.querySelector('#modalChart iframe')});
