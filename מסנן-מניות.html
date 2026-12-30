@@ -1127,7 +1127,7 @@ body:has(#resultsPanel[style*="display: block"]) #filterPanel:not(.open) .filter
         <button class="screener-btn" aria-pressed="false" data-screener="power" onclick="setScreener('power')">Power Play</button>
         <button class="screener-btn" aria-pressed="false" data-screener="vcp" onclick="setScreener('vcp')">VCP / פריצה</button>
         <button class="screener-btn" aria-pressed="false" data-screener="cleanbase" onclick="setScreener('cleanbase')">בסיס נקי</button>
-        <button class="screener-btn" aria-pressed="false" data-screener="stage2" onclick="setScreener('stage2')">מעבר לשלב 2</button>
+        <button class="screener-btn" aria-pressed="false" data-screener="stage2" onclick="setScreener('stage2')">שיטת אוניל</button>
         <button class="screener-btn" aria-pressed="false" data-screener="qulla" onclick="setScreener('qulla')">Qullamaggie</button>
         <button class="screener-btn" aria-pressed="false" data-screener="finviz" onclick="setScreener('finviz')">מומנטום שנתי</button>
         <button class="screener-btn" aria-pressed="false" data-screener="winners" onclick="setScreener('winners')">מנצחי השנה</button>
@@ -1182,9 +1182,12 @@ body:has(#resultsPanel[style*="display: block"]) #filterPanel:not(.open) .filter
             <div class="field f-winners"><label for="winBetaMin">בטא מינ&#8217;</label><div class="field-combo"><input type="text" inputmode="none" id="winBetaMin" value="0" min="0" step="0.1" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-winners"><label for="winVolMin">נפח מניות מינ&#8217; (M/יום)</label><div class="field-combo"><input type="text" inputmode="none" id="winVolMin" value="0.1" min="0" step="0.05" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-winners"><label for="winRelVolMax">נפח יחסי מקס&#8217;</label><div class="field-combo"><input type="text" inputmode="none" id="winRelVolMax" value="1.5" min="0" step="0.05" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
-            <div class="field f-stage2"><label for="s2BaseWeeks">אורך הבסיס מינ&#8217; (שבועות)</label><div class="field-combo"><input type="text" inputmode="none" id="s2BaseWeeks" value="7" min="3" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
-            <div class="field f-stage2"><label for="s2DepthMax">עומק הבסיס מקס&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="s2DepthMax" value="35" min="5" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
-            <div class="field f-stage2"><label for="s2VolMin">מחזור בפריצה מינ&#8217; (מול ממוצע 50)</label><div class="field-combo"><input type="text" inputmode="none" id="s2VolMin" value="1.4" min="1" step="0.1" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
+            <div class="field f-stage2"><label for="s2RsMin">חוזק יחסי מינ&#8217;</label><div class="field-combo"><input type="text" inputmode="none" id="s2RsMin" value="80" min="1" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
+            <div class="field f-stage2"><label for="s2EpsMin">צמיחת רווח, רבעון מול אשתקד מינ&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="s2EpsMin" value="20" min="-100" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
+            <div class="field f-stage2"><label for="s2RunMin">עלייה לפני הבסיס מינ&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="s2RunMin" value="30" min="0" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
+            <div class="field f-stage2"><label for="s2BaseWeeks">אורך הבסיס מינ&#8217; (שבועות, בסיס שטוח: פחות שבוע)</label><div class="field-combo"><input type="text" inputmode="none" id="s2BaseWeeks" value="7" min="3" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
+            <div class="field f-stage2"><label for="s2DepthMax">עומק הבסיס מקס&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="s2DepthMax" value="33" min="5" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
+            <div class="field f-stage2"><label for="s2VolMin">מחזור בפריצה מינ&#8217; (מול ממוצע 50)</label><div class="field-combo"><input type="text" inputmode="none" id="s2VolMin" value="1.5" min="1" step="0.1" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-stage2"><label for="s2Within">פרצה ב-X ימי המסחר האחרונים</label><div class="field-combo"><input type="text" inputmode="none" id="s2Within" value="10" min="1" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-stage2"><label for="s2Above">מעל נקודת הפריצה מקס&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="s2Above" value="5" min="1" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-stage2"><label for="s2Below">לקראת פריצה: מתחת לנקודה מקס&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="s2Below" value="5" min="0" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
@@ -1565,7 +1568,7 @@ const SCREENERS = {
   power:    {name:'Power Play',           sub:'ריצה נפיצה + דשדוש הדוק', fund:false, presets:false},
   vcp:      {name:'VCP / פריצה',        sub:'בסיס VCP מתהדק + מחיר צמוד לנקודת הפריצה', fund:false, presets:false},
   cleanbase: {name:'בסיס נקי',           sub:'עוברת מסנן קיים + התכווצות, נרות קטנים וווליום יורד · או טווח עם תקרה שטוחה מעל ממוצע 21 · או חזרה לשיא קודם', fund:false, presets:false},
-  stage2:   {name:'מעבר לשלב 2',          sub:'ממוצע 150 יום מפסיק לרדת · בסיס של 7 שבועות ומעלה · פריצה במחזור גבוה או ממש לפניה', fund:false, presets:false},
+  stage2:   {name:'שיטת אוניל',            sub:'מניה חזקה אחרי עלייה של 30% · רווח צומח · בסיס של 6 שבועות ומעלה · פריצה במחזור גבוה או ממש לפניה', fund:false, presets:false},
   qulla:    {name:'Qullamaggie',          sub:'Breakout — מהלך גדול + דשדוש צמוד ל-EMA', fund:false, presets:false},
   finviz:   {name:'מומנטום שנתי',         sub:'שנה +30% · מעל SMA50/200 · קרוב לשיא', fund:false, presets:false},
   winners:  {name:'מנצחי השנה',            sub:'שנה +100% · ליד שיא 50 יום · בלי נפח חריג', fund:false, presets:false},
@@ -1577,7 +1580,7 @@ const SCREENER_DEFAULTS = {
   power:    {rsMin:90,fromHigh:25,fromLow:0, priceMin:10,mcMin:0.3,liqMin:10,earnDays:0,runMin:100,consolWeeks:2},
   vcp:      {rsMin:70,fromHigh:25,fromLow:30,priceMin:10,mcMin:0.3,liqMin:10,earnDays:5,vcpContractions:3,vcpDepthMax:12,pivotBelow:10},
   cleanbase: {rsMin:70,fromHigh:25,fromLow:30,priceMin:10,mcMin:0.3,liqMin:10,earnDays:5,vcpContractions:3,vcpDepthMax:12,pivotBelow:10},
-  stage2:   {priceMin:10,mcMin:0.3,liqMin:10,earnDays:0,s2BaseWeeks:7,s2DepthMax:35,s2VolMin:1.4,s2Within:10,s2Above:5,s2Below:5},
+  stage2:   {priceMin:10,mcMin:0.3,liqMin:10,earnDays:0,s2RsMin:80,s2EpsMin:20,s2RunMin:30,s2BaseWeeks:7,s2DepthMax:33,s2VolMin:1.5,s2Within:10,s2Above:5,s2Below:5},
   qulla:    {priceMin:5,mcMin:0,liqMin:0,earnDays:0,adrMin:4,move6Min:30,move3Min:20,emaDistMax:3.5,weekRangeMax:7,volSharesMin:0.5},
   finviz:   {priceMin:3,mcMin:0.3,liqMin:0.1,earnDays:0,perfYMin:30,finvizVolMin:0.1,smaTrend50:1,smaTrend200:1,finvizFromHigh:25},
   winners:  {priceMin:0,mcMin:0,liqMin:0,earnDays:0,winPerfY:100,winFromHigh:10,winBetaMin:0,winVolMin:0.1,winRelVolMax:1.5},
@@ -1668,7 +1671,7 @@ const COL_DEFS = [
 // Renaming the key makes every old cache miss once and force a real
 // recompute, instead of asking users to clear localStorage by hand again.
 const UNIVERSE_CACHE_KEY = 'sepa_universe_v3';
-const RESULTS_CACHE_KEY  = 'sepa_scan_results_v5';
+const RESULTS_CACHE_KEY  = 'sepa_scan_results_v6';
 const SCROLL_KEY = 'sepa_scroll_v1';
 
 // Restoring the right results is not enough on its own — landing back at the top
@@ -2885,45 +2888,81 @@ async function _cleanbaseUniverse(universe, rsMap, signal, onPercent){
   }
   return [...byT.values()];
 }
-// Stage 1 -> Stage 2 (Weinstein) out of an O'Neil base. Weinstein's 30-week
-// average is the 150-day: it must have been flat or falling (the 20 sessions
-// ending a month ago) and have stopped falling since, with price above it. The
-// pivot is the high of the last 65 sessions and must itself be old enough to
-// have a base under it. `break` = a close through it on volume within the last
-// `within` sessions, still in the buy range; `near` = still under it.
-// Replayed 2026-12-16 on 2,036 liquid names: 54 of 69 breakouts were in no
-// other screener that day, 52 did not pass the Trend Template yet.
-const S2_WINDOW=65, S2_FLAT_MAX=1.5, S2_FALL_MAX=1;
-function _stage2(bars, opts={}, now=Date.now()){
-  const {baseWeeks=7, depthMax=35, volMin=1.4, within=10, above=5, below=5}=opts;
+// O'Neil's book rules, on the screener whose key is still `stage2` (saved results
+// and history hang on that key). A leader that already ran 30%, then a base:
+// flat (up to 15% deep, 6+ weeks), cup, cup with handle or double bottom (7+
+// weeks, up to 33%). `break` = a close through the pivot on volume 50% above
+// normal within the last `within` sessions, still in the buy range; `near` =
+// not through it yet. Replayed 2026-12-30 on ~2,000 liquid names, without the
+// EPS gate: 158 breakouts, +1.6% over SPY in 20 sessions; on the days the old
+// Weinstein rule could also be tested, 3.3% against its 3.0%.
+const ON_LOOK=130, ON_FLAT=15, ON_BOTTOM=10;
+function _oneilBase(b, c, to, {baseWeeks=7, depthMax=33, runMin=30}={}){
+  const minBars=(baseWeeks-1)*5, from=Math.max(0,to-ON_LOOK);
+  let at=-1, lip=0;
+  for(let j=from;j<to-minBars;j++) if(b[j].h>lip){ lip=b[j].h; at=j; }
+  if(at<0) return null;
+  let top=lip, low=Infinity, li=at;
+  for(let j=at;j<to;j++){ if(b[j].h>top) top=b[j].h; if(b[j].l<low){ low=b[j].l; li=j; } }
+  const depth=(1-low/lip)*100;
+  if(top>lip*1.05 || depth>depthMax) return null;
+  let start=Infinity;
+  for(let j=Math.max(0,at-ON_LOOK);j<=at;j++) if(b[j].l<start) start=b[j].l;
+  const run=(lip/start-1)*100;
+  if(run<runMin) return null;
+  const g={at, depth, run, weeks:Math.round((to-at)/5)};
+  if(depth<=ON_FLAT) return {...g, type:'flat', pivot:top};
+  if(to-at<baseWeeks*5) return null;
+  // Rounded, not a V: enough sessions in the lower third of the base.
+  let bottom=0;
+  for(let j=at;j<to;j++) if(b[j].l<low+(lip-low)/3) bottom++;
+  if(bottom<ON_BOTTOM) return null;
+  const mid=(lip+low)/2;
+  let right=0, ri=li;
+  for(let j=li+1;j<to;j++) if(b[j].h>right){ right=b[j].h; ri=j; }
+  let dip=Infinity;
+  for(let j=ri;j<to;j++) if(b[j].l<dip) dip=b[j].l;
+  const len=to-1-ri, s200=_sma(c,to-1,200);
+  if(len>=5 && len<=30 && right>=lip*0.85 && dip>=mid && (s200==null||dip>=s200) && (1-dip/right)*100<=15)
+    return {...g, type:'handle', pivot:right};
+  for(const [x,y] of [[at,li-15],[li+15,to]]){
+    let l2=Infinity, k=-1;
+    for(let j=x;j<y;j++) if(b[j].l<l2){ l2=b[j].l; k=j; }
+    if(k<0 || l2>low*1.04) continue;
+    const p=Math.min(k,li), q=Math.max(k,li);
+    let peak=0, after=0;
+    for(let j=p;j<=q;j++) if(b[j].h>peak) peak=b[j].h;
+    for(let j=q+1;j<to;j++) if(c[j]>after) after=c[j];
+    if(peak>=mid && peak<=lip && after<=peak) return {...g, type:'double', pivot:peak};
+  }
+  return {...g, type:'cup', pivot:top};
+}
+function _oneil(bars, opts={}, now=Date.now()){
+  const {volMin=1.5, within=10, above=5, below=5}=opts;
   const b=_completedBars(bars, now), n=b?.length||0;
-  if(n<191) return null;
-  const c=b.map(x=>x.c), price=bars[bars.length-1].c, minBase=baseWeeks*5;
-  const turn=i=>{
-    const a=_sma(c,i,150), m=_sma(c,i-20,150), p=_sma(c,i-40,150);
-    if(a==null||m==null||p==null) return null;
-    const slope=(a/m-1)*100, prior=(m/p-1)*100;
-    return c[i]>a && slope>=-S2_FALL_MAX && prior<=S2_FLAT_MAX ? {slope, prior, ma:a} : null;
-  };
-  const base=(from,to)=>{
-    let pivot=-Infinity, at=from, low=Infinity;
-    for(let j=from;j<to;j++) if(b[j].h>pivot){ pivot=b[j].h; at=j; }
-    for(let j=at;j<to;j++) if(b[j].l<low) low=b[j].l;
-    return {pivot, at, depth:(1-low/pivot)*100};
-  };
-  for(let i=n-1;i>=n-within && i>=190;i--){
-    const g=base(i-S2_WINDOW,i), t=turn(i);
-    if(!t || !(c[i]>g.pivot && c[i-1]<=g.pivot) || i-g.at<minBase || g.depth>depthMax) continue;
-    let v=0; for(let j=i-50;j<i;j++) v+=b[j].v;
-    const volX=v>0 ? b[i].v/(v/50) : 0;
+  if(n<81) return null;
+  const c=b.map(x=>x.c), price=bars[bars.length-1].c, s200=_sma(c,n-1,200);
+  if(s200!=null && price<=s200) return null;
+  const volOf=i=>{ let v=0; for(let j=i-50;j<i;j++) v+=b[j].v; return v>0 ? b[i].v/(v/50) : 0; };
+  for(let i=n-1;i>=n-within && i>=80;i--){
+    const g=_oneilBase(b,c,i,opts);
+    if(!g || !(c[i]>g.pivot && c[i-1]<=g.pivot)) continue;
+    const volX=volOf(i);
     if(volX<volMin) continue;
     const dist=(price/g.pivot-1)*100;
-    if(dist<0 || dist>above || !(price>_sma(c,n-1,150))) return null;
-    return {kind:'break', pivot:g.pivot, dist, depth:g.depth, weeks:Math.round((i-g.at)/5), volX, slope:t.slope, date:_etDay.format(new Date(b[i].t*1000))};
+    if(dist<0 || dist>above) return null;
+    return {...g, kind:'break', dist, volX, date:_etDay.format(new Date(b[i].t*1000))};
   }
-  const g=base(n-S2_WINDOW,n), t=turn(n-1), dist=(price/g.pivot-1)*100;
-  if(!t || !(price>t.ma) || n-1-g.at<minBase || g.depth>depthMax || dist<-below || dist>above) return null;
-  return {kind:'near', pivot:g.pivot, dist, depth:g.depth, weeks:Math.round((n-1-g.at)/5), volX:null, slope:t.slope, date:null};
+  const g=_oneilBase(b,c,n,opts);
+  if(!g) return null;
+  // A base already left on volume is an old breakout, not one still to come.
+  let top=b[g.at].h;
+  for(let i=g.at+1;i<n;i++){
+    if(i-g.at>=30 && i>=50 && c[i]>top && volOf(i)>=volMin) return null;
+    if(b[i].h>top) top=b[i].h;
+  }
+  const dist=(price/g.pivot-1)*100;
+  return dist<-below || dist>above ? null : {...g, kind:'near', dist, volX:null, date:null};
 }
 // Which of the other screeners each stage2 result also passes, on their own
 // default criteria, so an overlap shows on the row instead of being guessed.
@@ -2959,7 +2998,7 @@ async function validateExact(list, scr, onProgress, signal, asSource=false){
   const reqVcp=chk('requireVCP'), reqRsLine=chk('requireRSLine');
   const vcpOpts={minC:num('vcpContractions')||3, maxDepth:num('vcpDepthMax')||12,
                  maxBelow:num('pivotBelow')||10, reqDryUp:chk('vcpDryUp'), strictLegs:asSource};
-  const s2Opts={baseWeeks:num('s2BaseWeeks'), depthMax:num('s2DepthMax'), volMin:num('s2VolMin'), within:num('s2Within'), above:num('s2Above'), below:num('s2Below')};
+  const s2Opts={runMin:num('s2RunMin'), baseWeeks:num('s2BaseWeeks'), depthMax:num('s2DepthMax'), volMin:num('s2VolMin'), within:num('s2Within'), above:num('s2Above'), below:num('s2Below')};
   const consolBars=(num('consolWeeks')||2)*5;
   // Warm the cache in a handful of batched requests before the per-ticker
   // pool below — each worker's _fetchBars1y then resolves from cache instead
@@ -2998,7 +3037,7 @@ async function validateExact(list, scr, onProgress, signal, asSource=false){
         } else if(scr==='cleanbase'){
           if(_cleanbaseExactFail(r, bars, vcpOpts)) r._exactFail=true;
         } else if(scr==='stage2'){
-          const g=bars?_stage2(bars, s2Opts):null;
+          const g=bars?_oneil(bars, s2Opts):null;
           if(!g) r._exactFail=true;
           else { r.stage2=g; r.vcp={...(r.vcp||{contractions:0}), pivot:g.pivot, distToPivot:g.dist, baseHigh:null, distToBase:null, buyMax:s2Opts.above}; }
         } else if(scr==='winners'){
@@ -3118,13 +3157,15 @@ function rangeBadgeHtml(r){
     : 'טווח צדדי עם תקרה שטוחה ('+Number(g.touches)+' נגיעות, גובה '+g.height.toFixed(1)+'%) מעל ממוצע 21 · תקרה $'+g.top.toFixed(2);
   return '<span class="earn-badge" title="'+tip+'">'+RB_LABEL[g.kind]+'</span>';
 }
+const ON_LABEL={flat:'בסיס שטוח',cup:'ספל',handle:'ספל עם ידית',double:'תחתית כפולה'};
 function stage2BadgeHtml(r){
   const g=r.stage2; if(!g || !Number.isFinite(g.pivot) || !Number.isFinite(g.depth)) return '';
-  const base='בסיס של '+Number(g.weeks)+' שבועות, עומק '+g.depth.toFixed(0)+'% · נקודת פריצה $'+g.pivot.toFixed(2);
+  const base=(ON_LABEL[g.type]||'בסיס')+', '+Number(g.weeks)+' שבועות, עומק '+g.depth.toFixed(0)+'% · נקודת פריצה $'+g.pivot.toFixed(2);
   const day=/^\d{4}-\d{2}-\d{2}$/.test(g.date||'') ? g.date.slice(5).split('-').reverse().join('/') : '';
-  return g.kind==='break'
+  return (g.kind==='break'
     ? '<span class="earn-badge" title="'+base+' · מחזור פי '+Number(g.volX).toFixed(1)+' מהממוצע ביום הפריצה">פרצה <bdi>'+day+'</bdi></span>'
-    : '<span class="earn-badge" title="'+base+' · עוד לא נסגרה מעליה במחזור גבוה">לקראת פריצה</span>';
+    : '<span class="earn-badge" title="'+base+' · עוד לא נסגרה מעליה במחזור גבוה">לקראת פריצה</span>')
+    +(ON_LABEL[g.type] ? '<span class="earn-badge" title="'+base+'">'+ON_LABEL[g.type]+'</span>' : '');
 }
 function alsoBadgeHtml(r){
   const names=(r.also||[]).filter(k=>SCREENERS[k]).map(k=>SCREENERS[k].name);
@@ -3533,14 +3574,15 @@ function calcScore(r, scr='sepa'){
   return scr==='commodities' ? raw : Math.round(raw*epsPenalty(r.eps)*extPenalty(r, scr));
 }
 function _stage2Parts(r){
-  const g=r.stage2;
+  const g=r.stage2, t=sectorRankTier(r.sector);
   return [
-    ['מחזור בפריצה', g?.kind==='break'?clamp((g.volX-1)/2,0,1)*25:0, 25],
-    ['קרבה לנקודת הפריצה', g?clamp(1-Math.abs(g.dist)/10,0,1)*20:0, 20],
-    ['היפוך ממוצע 150', g?clamp((g.slope+1)/3,0,1)*20:0, 20],
-    ['EPS', epsScore(r.eps,10), 10],
-    ['הכנסות', Math.min(clamp(r.rev??0,0,200)/200,1)*5, 5],
+    ['מחזור בפריצה', g?.kind==='break'?clamp((g.volX-1)/2,0,1)*20:0, 20],
     ['RS', clamp(r.rs,0,99)/99*20, 20],
+    ['קרבה לנקודת הפריצה', g?clamp(1-Math.abs(g.dist)/10,0,1)*15:0, 15],
+    ['EPS רבעוני', epsScore(r.eps,15), 15],
+    ['רווח שנתי צפוי', clamp(r.epsFyGrowth??0,0,50)/50*10, 10],
+    ['הכנסות', clamp(r.rev??0,0,50)/50*10, 10],
+    ['דירוג הסקטור', t?(1-(t.rank-1)/Math.max(1,t.total-1))*10:0, 10],
   ];
 }
 function _calcScoreRaw(r, scr='sepa'){
@@ -3867,9 +3909,12 @@ const FIELD_PRESETS = {
   vcpContractions: [[2,'2 — רופף, הרבה רעש'],[3,'3 — ברירת מחדל'],[4,'4 — מינרוויני קלאסי'],[5,'5']],
   vcpDepthMax:  [[5,'5% — הדוק מאוד'],[8,'8% — הדוק'],[10,'10%'],[12,'12% — ברירת מחדל'],[15,'15%'],[20,'20% — רופף']],
   pivotBelow:   [[3,'3% — ממש על הפריצה'],[5,'5%'],[8,'8%'],[10,'10% — ברירת מחדל'],[15,'15%'],[25,'25% — כל הבסיס']],
+  s2RsMin:      [[1,'ללא דרישה'],[70,'70'],[80,'80 — אוניל'],[85,'85'],[90,'90 — מוביל שוק']],
+  s2EpsMin:     [[-100,'ללא דרישה'],[0,'חיובית'],[20,'20% — אוניל'],[25,'25%'],[40,'40%'],[50,'50%']],
+  s2RunMin:     [[0,'ללא דרישה'],[20,'20%'],[30,'30% — אוניל'],[50,'50%'],[100,'100%']],
   s2BaseWeeks:  [[5,'5 שבועות'],[6,'6 שבועות'],[7,'7 שבועות — אוניל'],[8,'8 שבועות'],[10,'10 שבועות'],[12,'12 שבועות']],
-  s2DepthMax:   [[15,'15%'],[20,'20%'],[25,'25%'],[30,'30%'],[35,'35% — אוניל'],[50,'50% — רופף']],
-  s2VolMin:     [[1,'ללא דרישה'],[1.2,'פי 1.2'],[1.4,'פי 1.4 — אוניל'],[1.5,'פי 1.5'],[2,'פי 2']],
+  s2DepthMax:   [[15,'15%'],[20,'20%'],[25,'25%'],[30,'30%'],[33,'33% — אוניל'],[40,'40%'],[50,'50% — רופף']],
+  s2VolMin:     [[1,'ללא דרישה'],[1.2,'פי 1.2'],[1.4,'פי 1.4'],[1.5,'פי 1.5 — אוניל'],[2,'פי 2']],
   s2Within:     [[3,'3 ימים'],[5,'5 ימים'],[10,'10 ימים — ברירת מחדל'],[15,'15 ימים'],[20,'20 ימים']],
   s2Above:      [[2,'2%'],[3,'3%'],[5,'5% — אוניל'],[8,'8%'],[10,'10%']],
   s2Below:      [[0,'רק מניות שפרצו'],[2,'2%'],[3,'3%'],[5,'5% — ברירת מחדל'],[8,'8%'],[10,'10%']],
@@ -3999,7 +4044,7 @@ const PRESET_FIELDS=['rsMin','fromHigh','fromLow','priceMin','mcMin','liqMin','e
   'epsMin','revMin','roeMin','epsQoqMin','revQoqMin','epsYrMin','epsNextMin','gmMin','adrMin','move6Min','move3Min',
   'emaDistMax','weekRangeMax','volSharesMin','perfYMin','finvizVolMin','smaTrend50','smaTrend200',
   'winPerfY','winFromHigh','winBetaMin','winVolMin','winRelVolMax',
-  's2BaseWeeks','s2DepthMax','s2VolMin','s2Within','s2Above','s2Below',
+  's2RsMin','s2EpsMin','s2RunMin','s2BaseWeeks','s2DepthMax','s2VolMin','s2Within','s2Above','s2Below',
   'nmMin','revQoqSepaMin','epsQoqSepaMin','epsFwdMin'];
 function _myPresets(){ try{ return JSON.parse(localStorage.getItem(MY_PRESETS_KEY)||'{}')||{}; }catch(e){ return {}; } }
 function _writeMyPresets(o){ try{ localStorage.setItem(MY_PRESETS_KEY, JSON.stringify(o)); }catch(e){} }
@@ -4083,7 +4128,7 @@ function _toggleFilterPanel(headerEl){
   if(open && mode==='watch') setMode('screen');
 }
 
-const SCREENER_HEADS = {sepa:'טכני — Trend Template', power:'טכני — Power Play', vcp:'טכני — בסיס VCP', cleanbase:'טכני — בסיס נקי', stage2:'טכני — מעבר לשלב 2', qulla:'טכני — Qullamaggie Breakout', finviz:'טכני — מומנטום שנתי', winners:'טכני — מנצחי השנה', growth:'פונדמנטלי — צמיחה רבעונית', commodities:'סחורות — רשימה קבועה'};
+const SCREENER_HEADS = {sepa:'טכני — Trend Template', power:'טכני — Power Play', vcp:'טכני — בסיס VCP', cleanbase:'טכני — בסיס נקי', stage2:'שיטת אוניל — בסיס ופריצה', qulla:'טכני — Qullamaggie Breakout', finviz:'טכני — מומנטום שנתי', winners:'טכני — מנצחי השנה', growth:'פונדמנטלי — צמיחה רבעונית', commodities:'סחורות — רשימה קבועה'};
 function setScreener(key, applyDef=true){
   if(!SCREENERS[key]) return;
   // Picking a screener means "show me this screen", so it leaves the watchlist.
@@ -4675,7 +4720,7 @@ function applyFilters(universe, rsMap, opts={}){
     if(forced){ if([close,hi,lo].some(v=>v==null)) continue; }
     else if(scr==='qulla'||scr==='power'){ if([close,s50,hi,lo].some(v=>v==null)) continue; }
     else if(scr==='commodities'||scr==='growth'||scr==='winners'){ if([close,hi,lo].some(v=>v==null)) continue; }
-    else if(scr==='stage2'){ if([close,s150,hi,lo].some(v=>v==null)) continue; }
+    else if(scr==='stage2'){ if([close,hi,lo].some(v=>v==null)) continue; }
     else if(scr==='finviz'){ if([close,s50,s200,hi,lo].some(v=>v==null)) continue; }
     else if([close,s50,s150,s200,hi,lo].some(v=>v==null)) continue;
     if(!forced && (close<priceMin||mc<mcMin)) continue;
@@ -4709,6 +4754,8 @@ function applyFilters(universe, rsMap, opts={}){
     // a "300% drop" by the naive formula), so treat it as unknown rather than pass.
     const epsFwdGrowth=(epsTtm!=null && epsTtm>0 && epsFwdFy!=null) ? (epsFwdFy/epsTtm-1)*100 : null;
 
+    const epsFy=d[C.earnings_per_share_diluted_fy];
+    const epsFyGrowth=(epsFy!=null && epsFy>0 && epsFwdFy!=null) ? (epsFwdFy/epsFy-1)*100 : null;
     let pass=false, checks={};
     if(scr==='commodities'){
       pass=COMMODITY_TICKERS.includes(d[C.name]);
@@ -4726,8 +4773,7 @@ function applyFilters(universe, rsMap, opts={}){
       // An EPS growth that TradingView cannot compute (loss a year ago) is
       // unknown, not failing: Finviz keeps those names (CRWD, SNDK, MDB).
       const epsQMin=num('epsQoqMin'), revQMin=num('revQoqMin'), epsYrMin=num('epsYrMin'), epsNextMin=num('epsNextMin'), gmMin=num('gmMin');
-      const epsFy=d[C.earnings_per_share_diluted_fy], gm=d[C.gross_margin];
-      const epsFyGrowth=(epsFy!=null && epsFy>0 && epsFwdFy!=null) ? (epsFwdFy/epsFy-1)*100 : null;
+      const gm=d[C.gross_margin];
       // The reported quarter carries one-off accounting charges (MRVL -66% while
       // analysts see +53% this year), so a failing quarter is rescued by the
       // analysts' growth for the current year. A missing gross margin (banks,
@@ -4802,8 +4848,10 @@ function applyFilters(universe, rsMap, opts={}){
       checks={volOk,adrOk,trendOk,move6Ok,move3Ok,surfOk,tightOk};
       pass=volOk&&adrOk&&trendOk&&move6Ok&&move3Ok&&surfOk&&tightOk;
     } else if(scr==='stage2'){
-      checks={trendOk:close>s150};
-      pass=close>s150;
+      const trendOk=s200==null || close>s200, strong=rs>=num('s2RsMin');
+      const epsMinS2=num('s2EpsMin'), epsOk=eps==null || epsMinS2<=-100 || eps>=epsMinS2;
+      checks={trendOk,strong,epsOk};
+      pass=trendOk&&strong&&epsOk;
     } else if(scr==='winners'){
       const avgW=d[C.average_volume_90d_calc]??d[C.average_volume_30d_calc]??avgVol;
       const perfOk=perfY!=null && perfY>=num('winPerfY');
@@ -4876,7 +4924,7 @@ function applyFilters(universe, rsMap, opts={}){
       emaDist:Math.min(
         d[C.EMA10]!=null?(v=>v>=0?v:Infinity)((close/d[C.EMA10]-1)*100):Infinity,
         d[C.EMA20]!=null?(v=>v>=0?v:Infinity)((close/d[C.EMA20]-1)*100):Infinity),
-      eps, epsQoq, rev, revQoq, roe, nm, nmFy, epsFwdGrowth, score:0, checks
+      eps, epsQoq, rev, revQoq, roe, nm, nmFy, epsFwdGrowth, epsFyGrowth, score:0, checks
     });
   }
   return out;
@@ -5366,7 +5414,7 @@ function renderTable(rows){
     : scKind==='cleanbase'
     ? 'ציון בסיס נקי 0–100: הידוק, קרבה לנקודת הפריצה, נפח, RS ו-EPS — המשקלים תלויים בסוג הבסיס ומפורטים על הציון של כל מניה'
     : scKind==='stage2'
-    ? 'ציון מעבר לשלב 2 0–100: מחזור בפריצה (25%) + קרבה לנקודת הפריצה (20%) + היפוך ממוצע 150 (20%) + RS (20%) + EPS (10%) + הכנסות (5%)'
+    ? 'ציון שיטת אוניל 0–100: מחזור בפריצה (20%) + RS (20%) + קרבה לנקודת הפריצה (15%) + EPS רבעוני (15%) + רווח שנתי צפוי (10%) + הכנסות (10%) + דירוג הסקטור (10%)'
     : scKind==='commodities'
     ? 'ציון סחורות 0–100: RS (40%) + קרבה לשיא (20%) + ביצוע 3-6ח׳ (20%) + ביצוע שנתי (20%)'
     : 'ציון מומנטום 0–100: RS (30%) + EPS (20%) + קרבה לשיא (15%) + ביצוע 3-6ח׳ (15%) + ביצוע שנתי (15%) + הכנסות (5%)';
@@ -5438,8 +5486,8 @@ function renderTable(rows){
       scTip='ציון מנצחי השנה: '+(sc??'—')+'/100\nקרבה לשיא: '+nearS+'/30\nביצוע שנתי: '+perfS+'/25\nRS: '+rsS+'/25\nנפח שקט: '+dryS+'/10\nבטא: '+betaS+'/10';
     } else if(r.scoreKind==='stage2'){
       const shown=_stage2Parts(r).map(([l,x,max])=>[l,Math.round(x*penalty),max]);
-      shown[5][1]=sc-shown.slice(0,5).reduce((a,x)=>a+x[1],0);
-      scTip='ציון מעבר לשלב 2: '+(sc??'—')+'/100'+shown.map(([l,x,max])=>'\n'+l+': '+x+'/'+max).join('');
+      shown[6][1]=sc-shown.slice(0,6).reduce((a,x)=>a+x[1],0);
+      scTip='ציון שיטת אוניל: '+(sc??'—')+'/100'+shown.map(([l,x,max])=>'\n'+l+': '+x+'/'+max).join('');
     } else if(r.scoreKind==='commodities'){
       const rsS=Math.round(clamp(r.rs,0,99)/99*40);
       const hiS=Math.round(clamp((1-Math.max(0,-r.fromHighPct)/25),0,1)*20);
@@ -6128,7 +6176,7 @@ function drawBreadthSpark(rows){
 // the "only migrate the old default" guards forever, silently clobbering a
 // deliberate value that happened to match a past default (e.g. epsMin=25 on
 // purpose, not left over).
-const FILTERS_VERSION = 9;
+const FILTERS_VERSION = 10;
 function saveFilterPrefs(){
   try {
     localStorage.setItem('sepa_filters', JSON.stringify({
@@ -6144,7 +6192,7 @@ function saveFilterPrefs(){
       emaDistMax:num('emaDistMax'),weekRangeMax:num('weekRangeMax'),volSharesMin:num('volSharesMin'),
       perfYMin:num('perfYMin'),finvizVolMin:num('finvizVolMin'),
       winPerfY:num('winPerfY'),winFromHigh:num('winFromHigh'),winBetaMin:num('winBetaMin'),winVolMin:num('winVolMin'),winRelVolMax:num('winRelVolMax'),
-      s2BaseWeeks:num('s2BaseWeeks'),s2DepthMax:num('s2DepthMax'),s2VolMin:num('s2VolMin'),s2Within:num('s2Within'),s2Above:num('s2Above'),s2Below:num('s2Below'),
+      s2RsMin:num('s2RsMin'),s2EpsMin:num('s2EpsMin'),s2RunMin:num('s2RunMin'),s2BaseWeeks:num('s2BaseWeeks'),s2DepthMax:num('s2DepthMax'),s2VolMin:num('s2VolMin'),s2Within:num('s2Within'),s2Above:num('s2Above'),s2Below:num('s2Below'),
       smaTrend50:num('smaTrend50'),smaTrend200:num('smaTrend200'),
       nmMin:num('nmMin'),revQoqSepaMin:num('revQoqSepaMin'),epsQoqSepaMin:num('epsQoqSepaMin'),epsFwdMin:num('epsFwdMin'),
       useFund:$('useFund')?.checked,requireProfit:$('requireProfit')?.checked,requireEpsAccel:$('requireEpsAccel')?.checked,
@@ -6187,6 +6235,8 @@ function loadFilterPrefs(){
     // v9: winners drops the beta gate and allows 1.5x volume. Replayed 2026-12-16
     // over 130 sessions: breakouts listed the day before 57 -> 183 of 274.
     if((p.v||0)<9){ if(p.winBetaMin===1) p.winBetaMin=0; if(p.winRelVolMax===1) p.winRelVolMax=1.5; p.v=9; }
+    // v10: stage2 now runs on O'Neil's book thresholds (33% depth, volume 50% above normal).
+    if((p.v||0)<10){ if(p.s2DepthMax===35) p.s2DepthMax=33; if(p.s2VolMin===1.4) p.s2VolMin=1.5; p.v=10; }
     try{ localStorage.setItem('sepa_filters', JSON.stringify(p)); }catch(e){}
     const set=(id,v)=>{ if(v!=null) setFieldValue($(id),v); };
     set('rsMin',p.rsMin); set('fromHigh',p.fromHigh); set('fromLow',p.fromLow);
@@ -6200,7 +6250,7 @@ function loadFilterPrefs(){
     set('emaDistMax',p.emaDistMax); set('weekRangeMax',p.weekRangeMax); set('volSharesMin',p.volSharesMin);
     set('perfYMin',p.perfYMin); set('finvizVolMin',p.finvizVolMin);
     set('winPerfY',p.winPerfY); set('winFromHigh',p.winFromHigh); set('winBetaMin',p.winBetaMin); set('winVolMin',p.winVolMin); set('winRelVolMax',p.winRelVolMax);
-    ['s2BaseWeeks','s2DepthMax','s2VolMin','s2Within','s2Above','s2Below'].forEach(k=>set(k,p[k]));
+    ['s2RsMin','s2EpsMin','s2RunMin','s2BaseWeeks','s2DepthMax','s2VolMin','s2Within','s2Above','s2Below'].forEach(k=>set(k,p[k]));
     set('smaTrend50',p.smaTrend50); set('smaTrend200',p.smaTrend200);
     set('nmMin',p.nmMin); set('revQoqSepaMin',p.revQoqSepaMin); set('epsQoqSepaMin',p.epsQoqSepaMin); set('epsFwdMin',p.epsFwdMin);
     if($('useFund')&&p.useFund!=null) $('useFund').checked=p.useFund;

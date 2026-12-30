@@ -1637,44 +1637,68 @@
       && getComputedStyle($('perfPanel').parentElement).display === 'flex');
   }
 
-  // ── stage2 ("מעבר לשלב 2"): Weinstein's turn out of an O'Neil base ──
+  // ── stage2 ("שיטת אוניל"): a leader's base, by the rules of O'Neil's book ──
   {
-    const flat = 170, o = { baseWeeks: 7, depthMax: 35, volMin: 1.4, within: 10, above: 5, below: 5 };
-    const build = ({ drift = 0, at = 95, early = at, depth = 10, rest = 45, last = [], tailVol = 1000 } = {}) => {
-      const cs = [];
-      for (let i = 0; i < flat; i++) cs.push((i < 110 ? early : at) * (1 + drift * (i - flat)));
-      cs.push(100);
-      for (let i = 1; i <= rest; i++) cs.push(i === 5 ? 100 * (1 - depth / 100) : 97);
-      const out = cs.map((c, i) => ({ t: 1.6e9 + i * 86400, o: c, h: c * 1.001, l: c * 0.999, c, v: 1000 }));
-      last.forEach(([c, v = tailVol]) => out.push({ t: out.at(-1).t + 86400, o: c, h: c * 1.001, l: c * 0.999, c, v }));
+    const o = { runMin: 30, baseWeeks: 7, depthMax: 33, volMin: 1.5, within: 10, above: 5, below: 5 };
+    const line = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * (i + 1) / n);
+    // Closes: a year-long climb from `from` to the 100 lip, then the base.
+    const build = (base, last = [], from = 50) => {
+      const out = [...line(from, 100, 150), ...base].map((c, i) => ({ t: 1.6e9 + i * 86400, o: c, h: c, l: c, c, v: 1000 }));
+      last.forEach(([c, v = 1000]) => out.push({ t: out.at(-1).t + 86400, o: c, h: c, l: c, c, v }));
       return out;
     };
-    const hit = build({ last: [[103, 2000]] }), g = _stage2(hit, o);
-    check('stage2: a close through a 9-week base on double volume is a breakout', g?.kind === 'break' && Math.abs(g.pivot - 100.1) < 0.01 && g.weeks === 9 && Math.abs(g.volX - 2) < 0.01, JSON.stringify(g));
-    check('stage2: the same close on ordinary volume is not', _stage2(build({ last: [[103, 1100]] }), o) === null);
-    check('stage2: still under the pivot reads as approaching', _stage2(build(), o)?.kind === 'near');
-    check('stage2: 4% under the pivot is approaching', _stage2(build({ at: 90, last: [[96.1]] }), o)?.kind === 'near');
-    check('stage2: more than 5% under the pivot is not approaching', _stage2(build({ at: 90, last: [[94.9]] }), o) === null);
-    check('stage2: more than 5% over the pivot is out of the buy range', _stage2(build({ last: [[103, 2000], [108]] }), o) === null);
-    check('stage2: back under the pivot after the breakout is out', _stage2(build({ last: [[103, 2000], [99]] }), o) === null);
-    const held = n => _stage2(build({ last: [[103, 2000], ...Array.from({ length: n }, () => [102])] }), o);
-    check('stage2: a breakout counts for 10 sessions and then drops off', held(9)?.kind === 'break' && held(10) === null);
-    check('stage2: a base shorter than 7 weeks is rejected', _stage2(build({ rest: 30, last: [[103, 2000]] }), o) === null);
-    check('stage2: a base deeper than 35% is rejected', _stage2(build({ depth: 40, last: [[103, 2000]] }), o) === null);
-    check('stage2: a 150-day average already climbing is not a transition', _stage2(build({ drift: 0.002, last: [[103, 2000]] }), o) === null);
-    check('stage2: a 150-day average still falling is rejected', _stage2(build({ early: 110, last: [[103, 2000]] }), o) === null);
-    check('stage2: too little history is unknown, not a pass', _stage2(build().slice(-190), o) === null && _stage2(build().slice(-191), o)?.kind === 'near');
+    const one = (...a) => _oneil(build(...a), o);
+    const flat = (n = 40, low = 90) => [...line(100, low, 10), ...line(low, 98, n - 10)];
+    const cup = (low = 75) => [...line(100, low, 15), ...line(low, low, 15), ...line(low, 98, 15)];
+    const hit = build(flat(), [[103, 2000]]), g = _oneil(hit, o);
+    check('oneil: a close through a flat base on double volume is a breakout', g?.kind === 'break' && g.type === 'flat' && g.pivot === 100 && g.weeks === 8 && Math.abs(g.volX - 2) < 0.01, JSON.stringify(g));
+    check('oneil: volume must be 50% above normal, not 40%', one(flat(), [[103, 1400]])?.kind === 'near' && one(flat(), [[103, 1500]])?.kind === 'break');
+    check('oneil: still under the pivot reads as approaching', one(flat())?.kind === 'near');
+    check('oneil: more than 5% under the pivot is not approaching', one(flat(), [[94.9]]) === null);
+    check('oneil: more than 5% over the pivot is out of the buy range', one(flat(), [[103, 2000], [106]]) === null);
+    check('oneil: back under the pivot after the breakout is out', one(flat(), [[103, 2000], [99]]) === null);
+    const held = n => one(flat(), [[103, 2000], ...Array.from({ length: n }, () => [102])]);
+    check('oneil: a breakout counts for 10 sessions and then drops off', held(9)?.kind === 'break' && held(10) === null);
+    check('oneil: the climb before the base must be 30%', one(flat(), [], 75) === null && one(flat(), [], 70)?.kind === 'near');
+    const steep = n => _oneil([...line(50, 60, 130), ...line(60, 100, 20), ...flat(n)].map((c, i) => ({ t: 1.6e9 + i * 86400, o: c, h: c, l: c, c, v: 1000 })), o);
+    check('oneil: a flat base needs 6 weeks', steep(24) === null && steep(31)?.type === 'flat');
+    check('oneil: a rounded 25% base is a cup, bought at its high', one(cup())?.type === 'cup' && one(cup()).pivot === 100);
+    check('oneil: a base deeper than 33% is rejected', one(cup(66)) === null && one(cup(68))?.type === 'cup');
+    check('oneil: a V-shaped base is rejected', one([...line(100, 75, 20), ...line(75, 98, 20)].map((c, i) => i > 17 && i < 22 ? c : Math.max(c, 85))) === null);
+    const handle = one([...cup().slice(0, -1), ...line(98, 96, 8), ...line(96, 95, 1)].slice());
+    check('oneil: a drift down after the cup is a handle, bought at the handle high', handle?.type === 'handle' && handle.pivot < 98 && handle.pivot > 95, JSON.stringify(handle));
+    const w = one([...line(100, 75, 12), ...line(75, 90, 12), ...line(90, 74.5, 12), ...line(74.5, 88, 6)]);
+    check('oneil: two lows at the same price are a double bottom, bought at the middle peak', w?.type === 'double' && w.pivot === 90, JSON.stringify(w));
+    const after = p => _oneil([...line(p, p, 120).map((c, i) => ({ t: 1.5e9 + i * 86400, o: c, h: c, l: c, c, v: 1000 })), ...build(flat())], o);
+    check('oneil: under the 200-day average is out', after(600) === null && after(100)?.kind === 'near');
     setScreener('stage2', true);
     const d = SCREENER_DEFAULTS.stage2;
-    check('stage2: the panel opens on the approved thresholds', [num('s2BaseWeeks'), num('s2DepthMax'), num('s2VolMin'), num('s2Within'), num('s2Above'), num('s2Below')].join() === '7,35,1.4,10,5,5');
+    check('stage2: the panel opens on the approved thresholds', [num('s2RsMin'), num('s2EpsMin'), num('s2RunMin'), num('s2BaseWeeks'), num('s2DepthMax'), num('s2VolMin'), num('s2Within'), num('s2Above'), num('s2Below')].join() === '80,20,30,7,33,1.5,10,5,5');
     check('stage2: only its own fields and the base filters show', [...document.querySelectorAll('#filterPanel .filter-section:first-child .field')].filter(e => getComputedStyle(e).display !== 'none')
       .every(e => e.classList.contains('f-stage2') || e.classList.contains('f-base')));
     setScreener('vcp', true);
     check('stage2: its fields stay hidden in the other screeners', getComputedStyle($('s2VolMin').closest('.field')).display === 'none');
     setScreener('stage2', true);
     const base = { close: 100, SMA150: 95, price_52_week_high: 105, price_52_week_low: 60, market_cap_basic: 5e9, average_volume_10d_calc: 1e6, volume: 1e6, description: 'x', exchange: 'NASDAQ' };
-    const uni = [mkStock('S:UP', { ...base, name: 'UP' }), mkStock('S:DOWN', { ...base, name: 'DOWN', SMA150: 105 }), mkStock('S:DEAL', { ...base, name: 'DEAL', ADR: 0.4 })];
-    check('stage2 coarse pass: above the 150-day average, no buyout targets', eqSet(tickers(applyFilters(uni, {})), ['UP']));
+    const eps = v => ({ earnings_per_share_diluted_yoy_growth_fq: v });
+    const uni = [['UP', { SMA200: 90, ...eps(20) }], ['NOEPS', { SMA200: 90 }], ['YOUNG', eps(50)], ['WEAKRS', eps(50)], ['LOWEPS', eps(19)], ['DOWN', { SMA200: 105, ...eps(50) }], ['DEAL', { ADR: 0.4, ...eps(50) }]]
+      .map(([n, x]) => mkStock('S:' + n, { ...base, ...x, name: n }));
+    const rsFor = Object.fromEntries(uni.map(u => [u.s, u.s === 'S:WEAKRS' ? 79 : 80]));
+    check('oneil coarse pass: RS 80, quarterly EPS +20% or not reported, above the 200-day, no buyout targets', eqSet(tickers(applyFilters(uni, rsFor)), ['UP', 'NOEPS', 'YOUNG']), tickers(applyFilters(uni, rsFor)).join());
+    const keepMap = sectorStrengthMap; sectorStrengthMap = { A: 60, B: 10 };
+    const sr = { rs: 85, eps: 30, rev: 10, epsFyGrowth: 10, sector: 'B', stage2: g }, sc0 = calcScore(sr, 'stage2');
+    check('oneil score: sales, yearly profit and a leading sector each add to it', calcScore({ ...sr, rev: 40 }, 'stage2') > sc0 && calcScore({ ...sr, epsFyGrowth: 40 }, 'stage2') > sc0 && calcScore({ ...sr, sector: 'A' }, 'stage2') > sc0);
+    sectorStrengthMap = keepMap;
+    check('oneil badge: names the base', stage2BadgeHtml({ stage2: g }).includes('>בסיס שטוח<') && !stage2BadgeHtml({ stage2: { ...g, type: '<b>' } }).includes('<b>'));
+    {
+      const keep = localStorage.getItem('sepa_filters');
+      localStorage.setItem('sepa_filters', JSON.stringify({ v: 9, s2DepthMax: 35, s2VolMin: 1.4 })); loadFilterPrefs();
+      const moved = [num('s2DepthMax'), num('s2VolMin')].join();
+      localStorage.setItem('sepa_filters', JSON.stringify({ v: 9, s2DepthMax: 25, s2VolMin: 2 })); loadFilterPrefs();
+      check('oneil prefs: old defaults move to the book, a chosen value stays', moved === '33,1.5' && [num('s2DepthMax'), num('s2VolMin')].join() === '25,2', moved);
+      keep == null ? localStorage.removeItem('sepa_filters') : localStorage.setItem('sepa_filters', keep);
+      setScreener('stage2', true);
+    }
     const row = { rs: 70, eps: 20, rev: 10, stage2: g };
     check('stage2 score: a confirmed breakout outranks the same stock still waiting', calcScore(row, 'stage2') > calcScore({ ...row, stage2: { ...g, kind: 'near', volX: null } }, 'stage2'));
     check('stage2 badge: names the breakout date or the wait', /פרצה <bdi>\d\d\/\d\d/.test(stage2BadgeHtml({ stage2: g })) && stage2BadgeHtml({ stage2: { ...g, kind: 'near' } }).includes('לקראת פריצה') && stage2BadgeHtml({}) === '');
