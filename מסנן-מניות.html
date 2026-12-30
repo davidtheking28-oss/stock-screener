@@ -915,7 +915,7 @@ tbody tr:last-child td { border-bottom: none; }
 .wl-missing-item { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--bg); }
 .wl-missing-item button { margin-inline-start:auto; }
 .wl-missing b { color: var(--text2); font-family: var(--mono); font-weight: 600; }
-.piv-base { font-size: 11px; color: var(--text3); margin-top: 2px; white-space: nowrap; }
+.piv-base { font-size: 11px; color: var(--text3); margin-top: 2px; white-space: normal; }
 .gstat-val:has(.piv-base) { flex-direction: column; gap: 2px; }
 .gstat-val .piv-base { direction: rtl; font: 500 11px var(--sans); }
 .wl-bo-title { font-weight: 600; color: var(--text2); margin-bottom: 6px; }
@@ -1061,9 +1061,16 @@ body:has(#resultsPanel[style*="display: block"]) #filterPanel:not(.open) .filter
   .results-header { padding-block:8px; }
   #tableView thead th { padding-block:8px; }
 }
+@media(min-width:1160px) and (max-width:1300px) {
+  #tableView th, #tableView td { padding-inline:7px; }
+  #tableView td.c-sector { white-space:normal; }
+}
 @media(min-width:681px) and (max-width:1159px) {
   #tableView th, #tableView td { padding-inline:7px; }
   #tableView .c-firstSeen { display:none; }
+  #tableView td.c-sector { white-space:normal; }
+  #tableView .cname { max-width:125px; }
+  #tableView .sym { min-width:125px; }
 }
 @media(min-width:681px) and (max-width:959px) {
   #tableView .c-adr, #tableView .c-rev { display:none; }

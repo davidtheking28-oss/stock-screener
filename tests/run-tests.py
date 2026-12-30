@@ -61,7 +61,7 @@ def main():
             desktop = (ROOT / "tests" / "desktop.js").read_text(encoding="utf-8")
             results.extend(page.evaluate(desktop))
             widths = (ROOT / "tests" / "widths.js").read_text(encoding="utf-8")
-            for width in (1100, 1024, 960, 900, 820, 768, 720, 681):
+            for width in (1280, 1160, 1100, 1024, 960, 900, 825, 820, 768, 720, 681):
                 page.set_viewport_size({"width": width, "height": 800})
                 results.extend(page.evaluate(widths))
             phone = (ROOT / "tests" / "phone.js").read_text(encoding="utf-8")
