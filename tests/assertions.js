@@ -1688,6 +1688,13 @@
     const keepMap = sectorStrengthMap; sectorStrengthMap = { A: 60, B: 10 };
     const sr = { rs: 85, eps: 30, rev: 10, epsFyGrowth: 10, sector: 'B', stage2: g }, sc0 = calcScore(sr, 'stage2');
     check('oneil score: sales, yearly profit and a leading sector each add to it', calcScore({ ...sr, rev: 40 }, 'stage2') > sc0 && calcScore({ ...sr, epsFyGrowth: 40 }, 'stage2') > sc0 && calcScore({ ...sr, sector: 'A' }, 'stage2') > sc0);
+    let off = 0;
+    for (let i = 0; i < 400; i++) {
+      const x = { ...sr, rs: 80 + i % 20, eps: i * 1.7 - 60, rev: i % 53, epsFyGrowth: i % 47, sector: i % 2 ? 'A' : 'B', stage2: { ...g, dist: (i % 50) / 10 } }, sc = calcScore(x, 'stage2');
+      const parts = _stage2Shown(x, sc, epsPenalty(x.eps));
+      if (parts.reduce((a, p) => a + p[1], 0) !== sc || parts.some(p => p[1] < 0 || p[1] > p[2])) off++;
+    }
+    check('oneil score: the listed parts add up and none passes its maximum', off === 0, String(off));
     sectorStrengthMap = keepMap;
     check('oneil badge: names the base', stage2BadgeHtml({ stage2: g }).includes('>בסיס שטוח<') && !stage2BadgeHtml({ stage2: { ...g, type: '<b>' } }).includes('<b>'));
     {

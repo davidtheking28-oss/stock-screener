@@ -434,7 +434,7 @@ body {
   grid-column: 1; grid-row: 1; align-self: center; text-align: right;
   font-size: 12px; color: var(--text2); font-weight: 600; letter-spacing: 0.2px;
 }
-.field .field-combo { grid-column: 2; grid-row: 1; width: 86px; }
+.field .field-combo { grid-column: 2; grid-row: 1; width: 86px; align-self: center; }
 .field .hint {
   grid-column: 1 / -1; grid-row: 2;
   font-size: 11px; color: var(--text3); line-height: 1.4;
@@ -655,7 +655,8 @@ tbody tr { cursor: pointer; transition: background 0.1s; }
 tbody tr:last-child td { border-bottom: none; }
 
 /* table cells */
-.sym { font: 700 15px var(--mono); color: var(--text); cursor: copy; letter-spacing: 0.3px; }
+.sym { font: 700 15px var(--mono); color: var(--text); cursor: copy; letter-spacing: 0.3px; white-space: normal; min-width: 150px; }
+.sym .earn-badge { margin-block: 1px; }
 @media (hover: hover) and (pointer: fine) { .sym:hover { color: var(--accent2); } }
 .cname { font-size: 12px; color: var(--text3); margin-top: 2px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; direction: ltr; text-align: right; white-space: nowrap; }
 .mn { font: 500 13px var(--mono-data); color: var(--text2); direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
@@ -1183,9 +1184,9 @@ body:has(#resultsPanel[style*="display: block"]) #filterPanel:not(.open) .filter
             <div class="field f-winners"><label for="winVolMin">נפח מניות מינ&#8217; (M/יום)</label><div class="field-combo"><input type="text" inputmode="none" id="winVolMin" value="0.1" min="0" step="0.05" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-winners"><label for="winRelVolMax">נפח יחסי מקס&#8217;</label><div class="field-combo"><input type="text" inputmode="none" id="winRelVolMax" value="1.5" min="0" step="0.05" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-stage2"><label for="s2RsMin">חוזק יחסי מינ&#8217;</label><div class="field-combo"><input type="text" inputmode="none" id="s2RsMin" value="80" min="1" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
-            <div class="field f-stage2"><label for="s2EpsMin">צמיחת רווח, רבעון מול אשתקד מינ&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="s2EpsMin" value="20" min="-100" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
+            <div class="field f-stage2"><label for="s2EpsMin">צמיחת רווח רבעוני מינ&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="s2EpsMin" value="20" min="-100" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-stage2"><label for="s2RunMin">עלייה לפני הבסיס מינ&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="s2RunMin" value="30" min="0" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
-            <div class="field f-stage2"><label for="s2BaseWeeks">אורך הבסיס מינ&#8217; (שבועות, בסיס שטוח: פחות שבוע)</label><div class="field-combo"><input type="text" inputmode="none" id="s2BaseWeeks" value="7" min="3" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
+            <div class="field f-stage2"><label for="s2BaseWeeks">אורך הבסיס מינ&#8217; (שבועות)</label><div class="field-combo"><input type="text" inputmode="none" id="s2BaseWeeks" value="7" min="3" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-stage2"><label for="s2DepthMax">עומק הבסיס מקס&#8217; (%)</label><div class="field-combo"><input type="text" inputmode="none" id="s2DepthMax" value="33" min="5" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-stage2"><label for="s2VolMin">מחזור בפריצה מינ&#8217; (מול ממוצע 50)</label><div class="field-combo"><input type="text" inputmode="none" id="s2VolMin" value="1.5" min="1" step="0.1" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
             <div class="field f-stage2"><label for="s2Within">פרצה ב-X ימי המסחר האחרונים</label><div class="field-combo"><input type="text" inputmode="none" id="s2Within" value="10" min="1" readonly role="combobox" aria-haspopup="listbox" aria-expanded="false" onfocus="openFieldPicker(this)" onmousedown="fieldComboMouseDown(event,this)"></div></div>
@@ -3585,6 +3586,13 @@ function _stage2Parts(r){
     ['דירוג הסקטור', t?(1-(t.rank-1)/Math.max(1,t.total-1))*10:0, 10],
   ];
 }
+// Whole points per part that add up to the score, none above its own maximum.
+function _stage2Shown(r, sc, penalty){
+  const parts=_stage2Parts(r).map(([l,x,max])=>({l, x:x*penalty, n:Math.floor(x*penalty), max}));
+  let left=sc-parts.reduce((a,p)=>a+p.n,0);
+  for(const p of [...parts].sort((a,b)=>(b.x-b.n)-(a.x-a.n))) if(left>0 && p.n<p.max){ p.n++; left--; }
+  return parts.map(p=>[p.l,p.n,p.max]);
+}
 function _calcScoreRaw(r, scr='sepa'){
   if(scr==='stage2') return Math.round(clamp(_stage2Parts(r).reduce((a,x)=>a+x[1],0),0,100));
   if(scr==='growth'){
@@ -3912,7 +3920,7 @@ const FIELD_PRESETS = {
   s2RsMin:      [[1,'ללא דרישה'],[70,'70'],[80,'80 — אוניל'],[85,'85'],[90,'90 — מוביל שוק']],
   s2EpsMin:     [[-100,'ללא דרישה'],[0,'חיובית'],[20,'20% — אוניל'],[25,'25%'],[40,'40%'],[50,'50%']],
   s2RunMin:     [[0,'ללא דרישה'],[20,'20%'],[30,'30% — אוניל'],[50,'50%'],[100,'100%']],
-  s2BaseWeeks:  [[5,'5 שבועות'],[6,'6 שבועות'],[7,'7 שבועות — אוניל'],[8,'8 שבועות'],[10,'10 שבועות'],[12,'12 שבועות']],
+  s2BaseWeeks:  [[5,'5 שבועות'],[6,'6 שבועות'],[7,'7 שבועות — אוניל (בסיס שטוח: 6)'],[8,'8 שבועות'],[10,'10 שבועות'],[12,'12 שבועות']],
   s2DepthMax:   [[15,'15%'],[20,'20%'],[25,'25%'],[30,'30%'],[33,'33% — אוניל'],[40,'40%'],[50,'50% — רופף']],
   s2VolMin:     [[1,'ללא דרישה'],[1.2,'פי 1.2'],[1.4,'פי 1.4'],[1.5,'פי 1.5 — אוניל'],[2,'פי 2']],
   s2Within:     [[3,'3 ימים'],[5,'5 ימים'],[10,'10 ימים — ברירת מחדל'],[15,'15 ימים'],[20,'20 ימים']],
@@ -5485,8 +5493,7 @@ function renderTable(rows){
       const betaS=sc-nearS-perfS-rsS-dryS;
       scTip='ציון מנצחי השנה: '+(sc??'—')+'/100\nקרבה לשיא: '+nearS+'/30\nביצוע שנתי: '+perfS+'/25\nRS: '+rsS+'/25\nנפח שקט: '+dryS+'/10\nבטא: '+betaS+'/10';
     } else if(r.scoreKind==='stage2'){
-      const shown=_stage2Parts(r).map(([l,x,max])=>[l,Math.round(x*penalty),max]);
-      shown[6][1]=sc-shown.slice(0,6).reduce((a,x)=>a+x[1],0);
+      const shown=_stage2Shown(r, sc, penalty);
       scTip='ציון שיטת אוניל: '+(sc??'—')+'/100'+shown.map(([l,x,max])=>'\n'+l+': '+x+'/'+max).join('');
     } else if(r.scoreKind==='commodities'){
       const rsS=Math.round(clamp(r.rs,0,99)/99*40);
