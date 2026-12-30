@@ -46,7 +46,10 @@
 .filter-panel.wl-mode { display:none; }
 #wlSyncStatus{font-size:12px;color:var(--text2);line-height:1.5;padding:4px 8px;border:1px solid var(--border2);border-radius:var(--r2)}
 #wlSyncStatus[data-state="error"]{color:var(--red)}
-@media (max-width: 600px){ #statBar:has(.spinner){min-width:92px} .topbar .topbar-end{flex-shrink:1;min-width:0} #wlSyncStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0} }
+@media (max-width: 1159px){ .topbar .topbar-end{flex-shrink:1;min-width:0} #wlSyncStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0} .topbar-end .btn-ghost,.topbar-end #authChip{flex-shrink:0;white-space:nowrap} }
+@media (max-width: 600px){ #statBar:has(.spinner){min-width:92px} }
+@media (min-width: 681px) and (max-width: 1159px){ .topbar{gap:12px} .topbar .topbar-end{flex:1 1 0;min-width:min-content;justify-content:flex-end} #wlSyncStatus{width:72px;flex:1 0 auto;max-width:max-content} .topbar .auth-email{max-width:90px} .topbar .breadth-spark{display:none!important} }
+@media (min-width: 681px) and (max-width: 819px){ .topbar .auth-email{display:none} }
 </style>
 <script>const _thq=new URLSearchParams(location.search).get('theme');if(_thq==='tj'||_thq==='tj-light')document.documentElement.dataset.theme=_thq;</script>
 <script src="vendor/lightweight-charts-4.2.0.js" defer></script>
@@ -196,6 +199,7 @@ body {
   background: var(--bg3);
   transition: border-color 0.15s;
 }
+.breadth-chip { flex-shrink: 0; white-space: nowrap; }
 .breadth-chip.show { display: flex; }
 .breadth-chip:has(.breadth-spark.show) { padding-left: 9px; }
 .breadth-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
